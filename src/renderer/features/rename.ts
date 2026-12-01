@@ -2,13 +2,14 @@ import * as monaco from 'monaco-editor'
 import { registerCommand, registerCommandMeta } from '../commands/registry'
 import { getFocusedEditor, getFocusedModel } from '../editor/session'
 import { store } from '../store'
+import { promptText } from './prompt'
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /** 词法级重命名：替换当前文件内所有词边界匹配（本地、快速、无需 LSP） */
-export function renameSymbol(): void {
+export async function renameSymbol(): Promise<void> {
   const editor = getFocusedEditor()
   const model = getFocusedModel()
   if (!editor || !model) return
@@ -20,7 +21,7 @@ export function renameSymbol(): void {
     return
   }
   const oldName = word.word
-  const newName = window.prompt(`重命名「${oldName}」为：`, oldName)
+  const newName = await promptText(`重命名「${oldName}」为：`, oldName)
   if (!newName || !newName.trim() || newName.trim() === oldName) return
 
   const target = newName.trim()
@@ -47,7 +48,9 @@ export function renameSymbol(): void {
   store.notify(`已重命名 ${count} 处「${oldName}」→「${target}」`)
 }
 
-registerCommand('rename_symbol', () => renameSymbol())
+registerCommand('rename_symbol', () => {
+  void renameSymbol()
+})
 registerCommandMeta({ command: 'rename_symbol', title: '重命名符号 (Rename Symbol)', category: 'Edit' })
 
 // 注册 RenameProvider，以便 Monaco 的 editor.action.rename 也能走这里

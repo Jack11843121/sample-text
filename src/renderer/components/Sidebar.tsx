@@ -3,6 +3,7 @@ import { store, useAppState } from '../store'
 import { openFile, openFolder, closePath } from '../io'
 import { isTextFile } from '../editor/languages'
 import { TreeNodeIcon } from './TreeNodeIcon'
+import { promptText } from '../features/prompt'
 import type { TreeNode } from '@shared/types'
 
 const api = window.sampleText
@@ -41,7 +42,7 @@ function pickFile(): void {
 }
 
 async function createEntry(dir: string, isFolder: boolean): Promise<void> {
-  const name = window.prompt(isFolder ? '新建文件夹，名称：' : '新建文件，名称：')
+  const name = await promptText(isFolder ? '新建文件夹，名称：' : '新建文件，名称：')
   if (!name || !name.trim()) return
   const p = joinPath(dir, name.trim())
   try {

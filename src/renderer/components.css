@@ -828,3 +828,16 @@
   display: flex; justify-content: flex-end; gap: 8px;
   padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg-softer);
 }
+
+/* ---- 文本输入弹窗 ---- */
+.prompt-panel {
+  width: 440px; max-width: 92vw;
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 16px 48px rgba(0,0,0,.5);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.prompt-title {
+  font-size: 13px; color: var(--fg); white-space: pre-wrap;
+  max-height: 40vh; overflow: auto; line-height: 1.6; user-select: text;
+}
+.prompt-foot { display: flex; justify-content: flex-end; gap: 8px; }

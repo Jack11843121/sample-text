@@ -21,6 +21,7 @@ import {
 } from '../io'
 import { getFocusedEditor, getFocusedPath, revealLineInEditor } from '../editor/session'
 import { toggleVim } from '../features/vim'
+import { promptText } from '../features/prompt'
 import { IPC, type BuildSystem } from '@shared/types'
 
 const api = window.sampleText
@@ -273,7 +274,7 @@ reg({ command: 'install_update', title: 'Install Update and Restart', category: 
 
 // ---- 包管理 ----
 reg({ command: 'install_package', title: 'Install Package…', category: 'Tools' }, async () => {
-  const url = window.prompt(
+  const url = await promptText(
     '输入 channel 地址、git 仓库地址或 zip 下载地址：',
     'https://packagecontrol.io/channel_v3.json'
   )
@@ -283,7 +284,7 @@ reg({ command: 'install_package', title: 'Install Package…', category: 'Tools'
     const pkgs = await api.fetchChannel(url)
     if (pkgs.length > 0) {
       const text = pkgs.map((p, i) => `${i + 1}. ${p.name}${p.description ? ' — ' + p.description : ''}`).join('\n')
-      const choice = window.prompt(`选择要安装的包（输入序号，0 取消）：\n\n${text}`, '0')
+      const choice = await promptText(`选择要安装的包（输入序号，0 取消）：\n\n${text}`, '0')
       if (!choice) return
       const idx = parseInt(choice, 10) - 1
       const p = pkgs[idx]
@@ -307,7 +308,7 @@ reg({ command: 'remove_package', title: 'Remove Package…', category: 'Tools' }
     store.notify('没有已安装的包')
     return
   }
-  const choice = window.prompt(`选择要移除的包（输入序号，0 取消）：\n\n${pkgs.map((p, i) => `${i + 1}. ${p.name}`).join('\n')}`, '0')
+  const choice = await promptText(`选择要移除的包（输入序号，0 取消）：\n\n${pkgs.map((p, i) => `${i + 1}. ${p.name}`).join('\n')}`, '0')
   if (!choice) return
   const idx = parseInt(choice, 10) - 1
   const p = pkgs[idx]

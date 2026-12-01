@@ -11,6 +11,7 @@ import { AiInlineModal } from './components/AiInlineModal'
 import { AiChatPanel } from './components/AiChatPanel'
 import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
 import { SettingsPanel } from './components/SettingsPanel'
+import { TextPromptModal } from './components/TextPromptModal'
 import './features/ai'
 import './features/rename'
 import { initDiagnostics } from './features/diagnostics'
@@ -183,6 +184,7 @@ export default function App() {
       <AiChatPanel />
       <OutlinePanel />
       <SettingsPanel />
+      <TextPromptModal />
     </div>
   )
 }

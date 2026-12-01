@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { store, useAppState } from '../store'
 import { closePath, closePaths } from '../io'
 import { renameModel } from '../editor/session'
+import { promptText } from '../features/prompt'
 
 const api = window.sampleText
 
@@ -17,7 +18,7 @@ async function renameTab(path: string): Promise<void> {
   if (path.startsWith('untitled://')) return
   const dir = path.replace(/[^/\\]+$/, '')
   const base = path.split(/[/\\]/).pop() ?? path
-  const newName = window.prompt('重命名文件为：', base)
+  const newName = await promptText('重命名文件为：', base)
   if (!newName || !newName.trim() || newName.trim() === base) return
   const newPath = dir + newName.trim()
   try {

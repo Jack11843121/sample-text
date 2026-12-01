@@ -131,6 +131,7 @@ reg({ command: 'use_selection_for_find', title: 'Use Selection for Find', catego
 // ---------------------------------------------------------------------------
 reg({ command: 'toggle_sidebar', title: 'Toggle Side Bar', category: 'View' }, () => store.toggleSidebar())
 reg({ command: 'show_outline', title: '显示/隐藏大纲 (Outline)', category: 'View' }, () => store.toggleOutline())
+reg({ command: 'markdown_toggle_preview', title: 'Markdown 预览 / 源码切换', category: 'View' }, () => store.toggleMarkdownPreview())
 reg({ command: 'toggle_minimap', title: 'Toggle Minimap', category: 'View' }, () => store.toggleMinimap())
 reg({ command: 'toggle_status_bar', title: 'Toggle Status Bar', category: 'View' }, () => store.toggleStatusBar())
 reg({ command: 'toggle_tabs', title: 'Toggle Tabs', category: 'View' }, () => store.toggleTabs())

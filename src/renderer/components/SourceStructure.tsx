@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { useAppState, store } from '../store'
 import { getFocusedEditor, getFocusedModel, onEditorStatus, revealLineInEditor } from '../editor/session'
 import { extractSymbols, type SymbolItem } from '../symbols'
+import { isMarkdownFile } from '../features/markdown'
 
 let statusTick = 0
 function useStatusTick(): number {
@@ -41,6 +42,11 @@ export function Breadcrumb() {
           <span className="crumb-sep">›</span>
           <span className="crumb-sym">{sym.name}</span>
         </>
+      )}
+      {isMarkdownFile(path) && (
+        <button className="md-toggle" onClick={() => store.toggleMarkdownPreview()}>
+          {state.ui.markdownPreview ? '✎ 源码' : '👁 预览'}
+        </button>
       )}
     </div>
   )

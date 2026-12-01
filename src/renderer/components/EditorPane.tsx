@@ -8,6 +8,8 @@ import {
   setGroupModel
 } from '../editor/session'
 import { attachVimIfEnabled } from '../features/vim'
+import { isMarkdownFile } from '../features/markdown'
+import { MarkdownPreview } from './MarkdownPreview'
 
 export function EditorPane({ groupId }: { groupId: string }) {
   const state = useAppState()
@@ -15,6 +17,7 @@ export function EditorPane({ groupId }: { groupId: string }) {
   const group = state.groups.find((g) => g.id === groupId)
   const activePath = group?.activePath ?? null
   const isActive = state.activeGroupId === groupId
+  const showPreview = isMarkdownFile(activePath) && state.ui.markdownPreview
 
   useEffect(() => {
     const el = ref.current
@@ -36,10 +39,15 @@ export function EditorPane({ groupId }: { groupId: string }) {
   }, [activePath, state.settings, state.ui.showMinimap, state.themeBase, groupId])
 
   useEffect(() => {
-    if (isActive) {
+    if (isActive && !showPreview) {
       getEditor(groupId)?.focus()
     }
-  }, [isActive, groupId])
+  }, [isActive, showPreview, groupId])
 
-  return <div className="editor-pane" ref={ref} />
+  return (
+    <div className="editor-pane">
+      <div ref={ref} className="editor-host" />
+      {showPreview ? <MarkdownPreview themeBase={state.themeBase} /> : null}
+    </div>
+  )
 }

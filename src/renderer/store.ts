@@ -70,6 +70,7 @@ export interface UiState {
   aiChatOpen: boolean
   outlineVisible: boolean
   settingsOpen: boolean
+  markdownPreview: boolean
   previewScrollTo?: { path: string; line: number }
 }
 
@@ -183,7 +184,8 @@ export class AppStore {
         treeVersion: 0,
         aiChatOpen: false,
         outlineVisible: false,
-        settingsOpen: false
+        settingsOpen: false,
+        markdownPreview: false
       }
     }
   }
@@ -528,6 +530,10 @@ export class AppStore {
   }
   setSettingsOpen(open: boolean): void {
     this.state.ui = { ...this.state.ui, settingsOpen: open }
+    this.emit()
+  }
+  toggleMarkdownPreview(): void {
+    this.state.ui = { ...this.state.ui, markdownPreview: !this.state.ui.markdownPreview }
     this.emit()
   }
   notify(message: string, timeoutMs = 3000): void {

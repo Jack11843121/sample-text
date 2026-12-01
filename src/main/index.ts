@@ -191,6 +191,22 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     await ck('watchEvents', `JSON.stringify((window.__fsEvents||[]).map(e=>e.event+':'+String(e.path||'').split('/').pop()))`)
     // AI IPC 冒烟：无 key 时应优雅返回「未配置」而非崩溃
     await ck('aiComplete', `window.sampleText.aiComplete({prompt:"hi"}).then(r=>"resolve:"+(r.text||"").length).catch(e=>"REJECT:"+e.message)`)
+    // —— 新建文件夹/文件 → 重命名 → 删除 全链路回归（对应「右键新建文件」等） ——
+    const fsDir = join(tmpdir(), 'st-fsops-' + Date.now())
+    await ck('fsCreateRename', `(async()=>{
+      const d = '${fsDir}'
+      await window.sampleText.makeDirectory(d + '/sub')
+      const dirOk = (await window.sampleText.stat(d + '/sub')).exists
+      await window.sampleText.writeFile(d + '/sub/hello.txt', 'hi')
+      const fileOk = await window.sampleText.exists(d + '/sub/hello.txt')
+      await window.sampleText.renamePath(d + '/sub/hello.txt', d + '/sub/renamed.txt')
+      const renamedOk = await window.sampleText.exists(d + '/sub/renamed.txt')
+      const oldGone = !(await window.sampleText.exists(d + '/sub/hello.txt'))
+      await window.sampleText.deletePath(d + '/sub')
+      const delOk = !(await window.sampleText.exists(d + '/sub'))
+      return 'dir='+dirOk+' file='+fileOk+' rename='+renamedOk+' oldGone='+oldGone+' del='+delOk
+    })()`)
+    await ck('promptConfirmCopyApi', `'confirm='+typeof window.sampleText.confirm+' copyText='+typeof window.sampleText.copyText+' promptApi='+(window.__hasTextPrompt!==undefined)`)
     console.log('SELFTEST=' + JSON.stringify(results))
     app.quit()
     setTimeout(() => app.exit(0), 3000)

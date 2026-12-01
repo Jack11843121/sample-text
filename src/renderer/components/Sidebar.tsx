@@ -109,7 +109,7 @@ function TreeRow({
       void createEntry(node.path, true)
     } else if (action === 'delete') {
       const kind = isDir ? '文件夹' : '文件'
-      if (!window.confirm(`确定删除${kind}「${node.name}」` + (isDir ? '及其内容' : '') + '吗？此操作不可恢复。')) return
+      if (!window.sampleText.confirm(`确定删除${kind}「${node.name}」` + (isDir ? '及其内容' : '') + '吗？此操作不可恢复。')) return
       try {
         await api.deletePath(node.path)
         if (store.getState().documents.has(node.path)) closePath(node.path)

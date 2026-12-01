@@ -81,7 +81,7 @@ export function AiInlineModal() {
           <span className="ai-muted">选中 {s.selection.length} 字</span>
           <div className="ai-foot-btns">
             <button className="ai-apply" disabled={s.busy || !s.result.trim()} onClick={applyAiResult}>替换选区</button>
-            <button className="ai-copy" disabled={!s.result.trim()} onClick={() => { void navigator.clipboard.writeText(s.result) }}>复制</button>
+            <button className="ai-copy" disabled={!s.result.trim()} onClick={() => { void window.sampleText.copyText(s.result) }}>复制</button>
           </div>
         </div>
       </div>

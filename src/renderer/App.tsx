@@ -112,7 +112,7 @@ export default function App() {
       if (e.event === 'change' && doc) {
         if (!doc.dirty) {
           void reloadFile(e.path)
-        } else if (window.confirm(`「${e.path.split('/').pop()}」已在外部被修改，但本地有未保存的更改。\n确定 = 放弃本地更改，加载外部版本；取消 = 保留本地更改（保存时将覆盖外部）。`)) {
+        } else if (window.sampleText.confirm(`「${e.path.split('/').pop()}」已在外部被修改，但本地有未保存的更改。\n确定 = 放弃本地更改，加载外部版本；取消 = 保留本地更改（保存时将覆盖外部）。`)) {
           void reloadFile(e.path)
         }
       }

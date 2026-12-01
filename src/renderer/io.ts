@@ -213,7 +213,7 @@ export function closeActive(): void {
   const doc = store.getState().documents.get(path)
   if (doc?.dirty) {
     const name = path.startsWith('untitled://') ? path.slice('untitled://'.length) : path.split('/').pop()
-    if (!window.confirm(`“${name}” 有未保存的更改，关闭后更改将丢失。是否继续？`)) return
+    if (!window.sampleText.confirm(`“${name}” 有未保存的更改，关闭后更改将丢失。是否继续？`)) return
   }
   if (!path.startsWith('untitled://')) store.pushClosedFile(path)
   store.closeDocument(path)
@@ -223,7 +223,7 @@ export function closeActive(): void {
 export function closePath(path: string): void {
   const doc = store.getState().documents.get(path)
   if (doc?.dirty) {
-    if (!window.confirm(`“${path.split('/').pop()}” 有未保存的更改，是否关闭？`)) return
+    if (!window.sampleText.confirm(`“${path.split('/').pop()}” 有未保存的更改，是否关闭？`)) return
   }
   if (!path.startsWith('untitled://')) store.pushClosedFile(path)
   store.closeDocument(path)
@@ -237,7 +237,7 @@ export function closePaths(paths: string[]): void {
   const docs = store.getState().documents
   const dirty = list.filter((p) => docs.get(p)?.dirty)
   if (dirty.length > 0) {
-    if (!window.confirm(`将关闭 ${list.length} 个文件，其中 ${dirty.length} 个有未保存的更改。是否继续？`)) return
+    if (!window.sampleText.confirm(`将关闭 ${list.length} 个文件，其中 ${dirty.length} 个有未保存的更改。是否继续？`)) return
   }
   for (const p of list) {
     if (!p.startsWith('untitled://')) store.pushClosedFile(p)

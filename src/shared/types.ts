@@ -308,6 +308,8 @@ export interface SampleTextApi {
   showItemInFolder(path: string): Promise<void>
   revealInSidebar(path: string): Promise<void>
   copyPath(path: string): Promise<void>
+  copyText(text: string): Promise<void>
+  confirm(message: string): boolean
 
   // 事件订阅（安全封装 ipcRenderer）
   on(channel: string, listener: (...args: unknown[]) => void): () => void

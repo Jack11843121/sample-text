@@ -90,6 +90,8 @@ const api: SampleTextApi = {
   showItemInFolder: (path: string) => invoke<void>('app.showItemInFolder', path),
   revealInSidebar: (path: string) => invoke<void>('app.revealInSidebar', path),
   copyPath: (path: string) => invoke<void>('app.copyPath', path),
+  copyText: (text: string) => invoke<void>('app.copyText', text),
+  confirm: (message: string) => ipcRenderer.sendSync('dialog.confirm', message) as boolean,
 
   on: (channel: string, listener: (...args: unknown[]) => void) => {
     const wrapped = (_event: unknown, ...args: unknown[]): void => listener(...args)

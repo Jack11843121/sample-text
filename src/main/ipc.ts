@@ -187,6 +187,22 @@ export function registerIpc(window: BrowserWindow): void {
   handle('app.copyPath', (p: string) => {
     clipboard.writeText(p)
   })
+  handle('app.copyText', (t: string) => {
+    clipboard.writeText(t)
+  })
+  // 同步确认框（Electron 里 window.confirm 不可靠，改用原生同步 dialog）
+  ipcMain.on('dialog.confirm', (event, message: string) => {
+    const r = dialog.showMessageBoxSync({
+      type: 'question',
+      title: '确认',
+      message,
+      buttons: ['确定', '取消'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+    event.returnValue = r === 0
+  })
   handle('app.revealInSidebar', (p: string) => {
     send(IPC.APP_OPEN_FILE, [p])
   })

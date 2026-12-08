@@ -19,23 +19,28 @@ npmRebuild: false
 fileAssociations:
   # 文本 / Markdown
   - ext: [txt, text, md, markdown, mdown, mdx, rst, adoc]
-    name: Text Document
+    name: Text
+    description: 文本 / Markdown 文档
     role: Editor
   # 配置 / 数据
   - ext: [json, jsonc, yml, yaml, toml, ini, cfg, conf, properties, xml, log, csv, tsv, sql]
-    name: Config / Data
+    name: Data
+    description: 配置 / 数据文件
     role: Editor
   # JavaScript / TypeScript
   - ext: [js, jsx, mjs, cjs, ts, tsx, mts, cts]
-    name: JavaScript / TypeScript
+    name: JavaScript
+    description: JavaScript / TypeScript 源文件
     role: Editor
   # Web 前端
   - ext: [html, htm, xhtml, css, scss, less, sass, vue, svelte]
     name: Web
+    description: Web 源文件
     role: Editor
   # 源码 / 脚本
   - ext: [py, pyw, sh, bash, zsh, fish, bat, cmd, ps1, r, pl, rb, lua, go, rs, java, kt, dart, swift, c, h, cpp, hpp, cc, cs, m, mm, proto, graphql, gql]
-    name: Source Code
+    name: SourceCode
+    description: 源代码 / 脚本文件
     role: Editor
 mac:
   category: public.app-category.developer-tools
@@ -64,7 +69,7 @@ win:
   artifactName: ${productName}-${version}-win-${arch}.${ext}
 nsis:
   oneClick: false
-  perMachine: false
+  perMachine: true
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAppState } from '../store'
 import { renderMarkdown } from '../features/markdown'
 
@@ -7,7 +7,29 @@ export function MarkdownPreview({ themeBase }: { themeBase: string }) {
   const path = state.activePath
   const doc = path ? state.documents.get(path) : undefined
   const text = doc?.value ?? ''
-  const html = useMemo(() => renderMarkdown(text), [text])
+
+  const [html, setHtml] = useState('')
+  useEffect(() => {
+    let alive = true
+    const base = renderMarkdown(text)
+    if (!path) {
+      setHtml(base)
+      return () => {
+        alive = false
+      }
+    }
+    window.sampleText
+      .resolveMarkdownImages(base, path)
+      .then((r) => {
+        if (alive) setHtml(r.html)
+      })
+      .catch(() => {
+        if (alive) setHtml(base)
+      })
+    return () => {
+      alive = false
+    }
+  }, [text, path])
 
   const dark = themeBase !== 'light'
   const bg = dark ? '#1e1e1e' : '#ffffff'

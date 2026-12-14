@@ -223,6 +223,15 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       return 'dir='+dirOk+' file='+fileOk+' rename='+renamedOk+' oldGone='+oldGone+' del='+delOk
     })()`)
     await ck('promptConfirmCopyApi', `'confirm='+typeof window.sampleText.confirm+' copyText='+typeof window.sampleText.copyText+' promptApi='+(window.__hasTextPrompt!==undefined)`)
+    // Markdown 本地图片解析冒烟
+    const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
+    {
+      const fsp = await import('fs/promises')
+      await fsp.mkdir(mdImgDir, { recursive: true })
+      const png1x1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+      await fsp.writeFile(join(mdImgDir, 'p.png'), png1x1)
+    }
+    await ck('mdImages', `window.sampleText.resolveMarkdownImages('<img src="p.png">','${mdImgDir}/a.md').then(r=>'resolved='+r.resolved+' dataURI='+r.html.startsWith('<img src="data:image/png'))`)
     console.log('SELFTEST=' + JSON.stringify(results))
     app.quit()
     setTimeout(() => app.exit(0), 3000)

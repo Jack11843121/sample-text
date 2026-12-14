@@ -22,6 +22,7 @@ import { getPackageRoots, scanResources, listPackages, fetchChannel, installPack
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
 import { readWorkspace, writeWorkspace } from './services/workspace'
 import { startChat, cancelChat, complete } from './services/ai'
+import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs } from '@shared/types'
 import type { FSWatcher } from 'chokidar'
 
@@ -152,6 +153,9 @@ export function registerIpc(window: BrowserWindow): void {
     })
     return { text }
   })
+
+  // ---- Markdown 本地图片解析 ----
+  handle('markdown.images', (html: string, filePath: string) => resolveMarkdownImages(html, filePath))
 
   // ---- 设置 ----
   handle('settings.get', (): Promise<SettingsDict> => readUserSettings())

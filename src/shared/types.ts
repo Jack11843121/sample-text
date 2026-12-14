@@ -105,6 +105,11 @@ export interface AiCompleteResult {
   text: string
 }
 
+export interface MarkdownImagesResult {
+  html: string
+  resolved: number
+}
+
 export interface BuildResultMatch {
   file?: string
   line?: number
@@ -300,6 +305,7 @@ export interface SampleTextApi {
   aiChat(reqId: string, messages: AiMessage[]): Promise<void>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
+  resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>
 
   // 应用
   appSetTitle(title: string): Promise<void>

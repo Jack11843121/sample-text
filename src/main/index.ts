@@ -10,7 +10,7 @@ const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
   try {
-    fetch('https://dashi8.com/api/track', {
+    fetch('https://www.dashi8.com/api/track', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ product: 'textmaster', kind, event, detail })

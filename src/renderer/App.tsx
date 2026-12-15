@@ -28,6 +28,16 @@ import { IPC } from '@shared/types'
 
 const api = window.sampleText
 
+// 关键：必须在 React 挂载前注册「用本应用打开文件」监听——macOS/Windows 通过
+// 「打开方式」或拖入图标启动时，主进程在 did-finish-load 就会下发路径；若等到
+// useEffect 才注册监听，首帧的路径消息会被丢掉，表现为文件打不开。
+api.on(IPC.APP_OPEN_FILE, (paths) => {
+  const list = (Array.isArray(paths) ? paths : [paths]) as string[]
+  for (const p of list) {
+    void openFile(p)
+  }
+})
+
 function Welcome() {
   // Sublime 风格：无欢迎页，空态即空白画布（通常因启动自动新建文件而不可见）
   return <div className="welcome" />
@@ -95,12 +105,6 @@ export default function App() {
 
   // IPC 事件
   useEffect(() => {
-    const offOpen = api.on(IPC.APP_OPEN_FILE, (paths) => {
-      const list = (Array.isArray(paths) ? paths : [paths]) as string[]
-      for (const p of list) {
-        void openFile(p)
-      }
-    })
     const offMenu = api.on(IPC.MENU_COMMAND, (payload) => {
       const p = payload as { command: string; args?: Record<string, unknown> }
       runCommand(p.command, p.args)
@@ -122,7 +126,6 @@ export default function App() {
       }
     })
     return () => {
-      offOpen()
       offMenu()
       offFs()
     }

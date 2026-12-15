@@ -232,6 +232,15 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       await fsp.writeFile(join(mdImgDir, 'p.png'), png1x1)
     }
     await ck('mdImages', `window.sampleText.resolveMarkdownImages('<img src="p.png">','${mdImgDir}/a.md').then(r=>'resolved='+r.resolved+' dataURI='+r.html.startsWith('<img src="data:image/png'))`)
+    // 「用本应用打开文件」链路冒烟：主进程下发路径，renderer 应打开为新标签（原 1 个 → 2 个）
+    const openTest = join(tmpdir(), 'st-open-' + Date.now() + '.txt')
+    {
+      const fsp = await import('fs/promises')
+      await fsp.writeFile(openTest, 'hello open-file')
+    }
+    win.webContents.send(IPC.APP_OPEN_FILE, [openTest])
+    await new Promise((r) => setTimeout(r, 900))
+    await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length`)
     console.log('SELFTEST=' + JSON.stringify(results))
     app.quit()
     setTimeout(() => app.exit(0), 3000)

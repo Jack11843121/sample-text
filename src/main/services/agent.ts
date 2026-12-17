@@ -1,5 +1,5 @@
 import type { AgentEvent, AiMessage } from '@shared/types'
-import { getAiConfig, isAiConfigured, chatWithTools, getAgentModel, getAgentFallbackModel, type ToolDef } from './ai'
+import { getAiConfig, isAiConfigured, streamChatWithTools, getAgentModel, getAgentFallbackModel, type ToolDef } from './ai'
 import { readFile, writeFile, readDir, deletePath, existsOk, statInfo } from './filesystem'
 import { findInFiles } from './search'
 import { addMemoryFact, searchMemoryFacts } from './memory'
@@ -256,9 +256,13 @@ export function resolveApproval(id: string, ok: boolean): void {
   if (w) { waiters.delete(id); w.resolve(ok) }
 }
 
-const pending = new Set<string>()
+const pending = new Map<string, AbortController>()
 export function cancelAgent(reqId: string): void {
-  pending.add(reqId)
+  pending.get(reqId)?.abort()
+}
+
+function isCancelled(reqId: string): boolean {
+  return pending.get(reqId)?.signal.aborted === true
 }
 
 export function startAgent(
@@ -272,6 +276,8 @@ export function startAgent(
   onToolExec?: (name: string, args: Record<string, unknown>) => Promise<string>
 ): void {
   void (async () => {
+    const ac = new AbortController()
+    pending.set(reqId, ac)
     try {
       const cfg = await getAiConfig()
       if (!isAiConfigured(cfg)) throw new Error('未配置 AI：请在设置里填写 apiKey')
@@ -300,16 +306,18 @@ export function startAgent(
       const allTools: ToolDef[] = [...TOOLS, ...(pluginTools ?? [])]
 
       for (let step = 0; step < 10; step++) {
-        if (pending.has(reqId)) { onError('已停止'); return }
+        if (isCancelled(reqId)) { onError('已停止'); return }
         const primary = getAgentModel(cfg)
         const fallback = getAgentFallbackModel(cfg)
-        let r: Awaited<ReturnType<typeof chatWithTools>>
+        const streamDelta = (d: string): void => onEvent({ type: 'delta', text: d })
+        let r: Awaited<ReturnType<typeof streamChatWithTools>>
         try {
-          r = await chatWithTools(cfg, conv as unknown[], allTools, primary)
+          r = await streamChatWithTools(cfg, conv as unknown[], allTools, streamDelta, primary, ac.signal)
         } catch (e) {
+          if (isCancelled(reqId)) { onError('已停止'); return }
           // 工具调用失败时自动降级到回退模型（如补全模型 deepseek-chat），提升可靠性
           if (fallback && fallback !== primary) {
-            r = await chatWithTools(cfg, conv as unknown[], allTools, fallback)
+            r = await streamChatWithTools(cfg, conv as unknown[], allTools, streamDelta, fallback, ac.signal)
           } else {
             throw e
           }
@@ -335,7 +343,7 @@ export function startAgent(
               const ap = makeApproval()
               onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })
               const ok = await ap.promise
-              if (pending.has(reqId)) { onError('已停止'); return }
+              if (isCancelled(reqId)) { onError('已停止'); return }
               if (!ok) result = '（用户拒绝执行 ' + t.name + '）'
               else result = await executeTool(reqId, t.name, parsed)
             } else {
@@ -348,14 +356,15 @@ export function startAgent(
         }
 
         const text = r.content ?? ''
-        onEvent({ type: 'delta', text })
+        // 内容已通过流式 delta 输出，这里只收尾
         onDone(text)
         notify('Agent 完成', text)
         return
       }
       onDone('（已达到最大工具轮数，已停止）')
     } catch (e) {
-      const msg = String((e as Error).message ?? e)
+      const err = e as Error
+      const msg = err?.name === 'AbortError' ? '已停止' : String(err?.message ?? e)
       onError(msg)
       notify('Agent 出错', msg)
     } finally {

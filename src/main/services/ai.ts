@@ -315,3 +315,76 @@ export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: T
     toolCalls: (m?.tool_calls ?? []).map((t) => ({ id: t.id, name: t.function.name, arguments: t.function.arguments }))
   }
 }
+
+/** 流式 function-calling：正文边生成边回调 onDelta；tool_calls 按 index 增量拼接后返回 */
+export async function streamChatWithTools(
+  cfg: AiConfig,
+  messages: unknown[],
+  tools: ToolDef[],
+  onDelta: (d: string) => void,
+  modelOverride?: string,
+  signal?: AbortSignal
+): Promise<ToolCallResult> {
+  const base = cfg.baseURL.replace(/\/+$/, '')
+  const model = modelOverride || getAgentModel(cfg)
+  const wireTools = tools.map((t) => ({ type: 'function', function: t }))
+  const res = await fetch(base + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
+    body: JSON.stringify({
+      model,
+      messages,
+      tools: wireTools,
+      temperature: cfg.temperature,
+      max_tokens: cfg.maxTokens,
+      stream: true
+    }),
+    signal
+  })
+  if (!res.ok || !res.body) {
+    const t = await res.text().catch(() => '')
+    throw new Error('HTTP ' + res.status + (t ? ': ' + t.slice(0, 200) : ''))
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buf = ''
+  let content = ''
+  const acc: { id: string; name: string; arguments: string }[] = []
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += decoder.decode(value, { stream: true })
+    const lines = buf.split('\n')
+    buf = lines.pop() || ''
+    for (const raw of lines) {
+      const line = raw.trim()
+      if (!line.startsWith('data:')) continue
+      const data = line.slice(5).trim()
+      if (!data || data === '[DONE]') continue
+      try {
+        const j = JSON.parse(data) as {
+          choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[]
+        }
+        const delta = j.choices?.[0]?.delta
+        if (!delta) continue
+        if (typeof delta.content === 'string' && delta.content) {
+          content += delta.content
+          onDelta(delta.content)
+        }
+        if (Array.isArray(delta.tool_calls)) {
+          for (const tc of delta.tool_calls) {
+            const idx = typeof tc.index === 'number' ? tc.index : 0
+            const slot = acc[idx] ?? (acc[idx] = { id: '', name: '', arguments: '' })
+            if (tc.id) slot.id = tc.id
+            if (tc.function?.name) slot.name += tc.function.name
+            if (tc.function?.arguments) slot.arguments += tc.function.arguments
+          }
+        }
+      } catch {
+        /* 忽略不完整行 */
+      }
+    }
+  }
+  return { content: content || null, toolCalls: acc.filter(Boolean) }
+}

@@ -939,3 +939,4 @@
 
 /* ---- AI 面板内嵌工具箱 ---- */
 .ai-toolbox { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.am-back { color: var(--accent) !important; font-weight: 600; }

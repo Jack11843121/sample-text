@@ -16,8 +16,24 @@ const listeners = new Set<() => void>()
 let seq = 0
 let processing = false
 
+// 委派记录上限：防止长期运行/周期任务无限堆积
+const MAX_DELEGS = 300
+
 function emit(): void {
   for (const l of listeners) l()
+}
+
+function trimItems(): void {
+  // 超出上限时，从队尾（最旧）丢弃已结束的
+  if (items.length <= MAX_DELEGS) return
+  let i = items.length - 1
+  while (items.length > MAX_DELEGS && i >= 0) {
+    const s = items[i].status
+    if (s === 'done' || s === 'error') items.splice(i, 1)
+    i--
+  }
+  // 若仍超（几乎不可能），硬截断
+  if (items.length > MAX_DELEGS) items.length = MAX_DELEGS
 }
 
 export function subscribeDelegations(l: () => void): () => void {
@@ -28,13 +44,24 @@ export function subscribeDelegations(l: () => void): () => void {
 }
 
 export function listDelegations(): Delegation[] {
-  return items
+  return items.slice(0, 200)
+}
+
+/** 清除已结束（done/error/canceled）的委派记录 */
+export function clearDoneDelegations(): number {
+  const before = items.length
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (items[i].status !== 'queued' && items[i].status !== 'running') items.splice(i, 1)
+  }
+  if (items.length !== before) emit()
+  return before - items.length
 }
 
 /** 委派一个目标：入队，后台顺序执行（不阻塞聊天），完成后 startAgent 会弹系统通知 */
 export function enqueueDelegation(goal: string, autoApprove: boolean, intervalMinutes = 0): Delegation {
   const d: Delegation = { id: 'd' + ++seq + '-' + Date.now(), goal: goal.trim(), status: 'queued', intervalMinutes: intervalMinutes > 0 ? intervalMinutes : undefined, createdAt: Date.now(), updatedAt: Date.now() }
   items.unshift(d)
+  trimItems()
   emit()
   void processQueue(autoApprove)
   return d
@@ -69,8 +96,9 @@ async function processQueue(autoApprove: boolean): Promise<void> {
           () => {},
           (text) => {
             d.status = 'done'
-            d.result = text
+            d.result = text.length > 400 ? text.slice(0, 400) + '…' : text
             d.updatedAt = Date.now()
+            trimItems()
             emit()
             resolve()
             // 周期任务：完成后延迟再排自己

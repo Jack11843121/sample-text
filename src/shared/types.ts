@@ -367,6 +367,7 @@ export interface SampleTextApi {
   enqueueDelegation(goal: string, autoApprove: boolean, intervalMinutes?: number): Promise<Delegation>
   listDelegations(): Promise<Delegation[]>
   cancelDelegation(id: string): Promise<void>
+  clearDoneDelegations(): Promise<number>
   exportSync(passphrase: string): Promise<string>
   importSync(passphrase: string, blob: string): Promise<{ memory: number; tasks: number; history: number }>
   aiCancel(reqId: string): Promise<void>

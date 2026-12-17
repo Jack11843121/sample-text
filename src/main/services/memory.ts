@@ -8,6 +8,9 @@ export interface MemoryFact {
   createdAt: number
 }
 
+// 长期记忆上限：防止无限增长导致文件/加载变慢
+const MAX_FACTS = 1000
+
 function memoryPath(): string {
   return join(app.getPath('userData'), 'sample-text', 'agent-memory.json')
 }
@@ -16,7 +19,7 @@ async function readFacts(): Promise<MemoryFact[]> {
   try {
     const raw = await fs.readFile(memoryPath(), 'utf8')
     const arr = JSON.parse(raw) as MemoryFact[]
-    return Array.isArray(arr) ? arr : []
+    return Array.isArray(arr) ? arr.slice(0, MAX_FACTS) : []
   } catch {
     return []
   }
@@ -25,11 +28,13 @@ async function readFacts(): Promise<MemoryFact[]> {
 async function writeFacts(facts: MemoryFact[]): Promise<void> {
   const p = memoryPath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, JSON.stringify(facts, null, 2) + '\n', 'utf8')
+  await fs.writeFile(p, JSON.stringify(facts.slice(0, MAX_FACTS), null, 2) + '\n', 'utf8')
 }
 
+/** 最新在前，供 UI/工具友好读取 */
 export async function listMemoryFacts(): Promise<MemoryFact[]> {
-  return readFacts()
+  const facts = await readFacts()
+  return facts.slice().reverse()
 }
 
 export async function addMemoryFact(text: string): Promise<MemoryFact> {
@@ -40,7 +45,8 @@ export async function addMemoryFact(text: string): Promise<MemoryFact> {
   if (dup) return dup
   const fact: MemoryFact = { id: 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), text: t, createdAt: Date.now() }
   facts.push(fact)
-  await writeFacts(facts)
+  // 超出上限时丢弃最旧的
+  await writeFacts(facts.length > MAX_FACTS ? facts.slice(facts.length - MAX_FACTS) : facts)
   return fact
 }
 
@@ -69,4 +75,5 @@ export async function searchMemoryFacts(query: string): Promise<MemoryFact[]> {
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits || b.f.createdAt - a.f.createdAt)
     .map((x) => x.f)
+    .slice(0, 20)
 }

@@ -126,7 +126,7 @@ export function AiChatPanel() {
         <div style={{ display: 'flex', gap: 6 }}>
           {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}
           <button className={auto ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="开启后 Agent 改文件/跑命令不再逐条询问（仍可撤销）" onClick={() => setAgentAutoApprove(!auto)}>
-            {auto ? '⚡ 自动执行' : '🖐 逐条确认'}
+            {auto ? '⚡ 自动执行' : '🖐 要我审批'}
           </button>
           <button className={showToolbox ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} onClick={() => setShowToolbox(!showToolbox)}>
             {showToolbox ? '🤖 Agent' : '🧰 工具箱'}
@@ -149,12 +149,13 @@ export function AiChatPanel() {
           <div className="am-body">
             {toolboxTab === 'memory' ? (
               <>
-                {facts.length === 0 ? <div className="ai-memory-empty">暂无记忆。Agent 对话时会自动记下你的偏好。</div> : facts.map((f) => (
+                {facts.length === 0 ? <div className="ai-memory-empty">暂无记忆。Agent 对话时会自动记下你的偏好。</div> : facts.slice(0, 200).map((f) => (
                   <div key={f.id} className="ai-memory-item">
                     <span className="ai-memory-text">{f.text}</span>
                     <button className="ai-close" onClick={() => void api.memoryRemove(f.id).then(loadToolbox)}>×</button>
                   </div>
                 ))}
+                {facts.length > 200 ? <div className="ai-memory-empty" style={{ textAlign: 'center' }}>…共 {facts.length} 条，仅显示最近 200 条</div> : null}
                 <div className="am-inputrow">
                   <input className="ai-input" placeholder="添加一条记忆，回车保存…" value={memInput}
                     onChange={(e) => setMemInput(e.target.value)}
@@ -184,6 +185,9 @@ export function AiChatPanel() {
                     </div>
                   )
                 })}
+                {delegs.some((d) => d.status === 'done' || d.status === 'error') ? (
+                  <button className="ai-chat-clear" style={{ alignSelf: 'flex-start' }} onClick={() => void api.clearDoneDelegations().then((n) => { store.notify('已清除 ' + n + ' 条历史委派', 3000); loadToolbox() })}>🧹 清空已完成</button>
+                ) : null}
                 <div className="am-inputrow">
                   <input className="ai-input" placeholder="委派目标，回车执行…" value={delegInput}
                     onChange={(e) => setDelegInput(e.target.value)}

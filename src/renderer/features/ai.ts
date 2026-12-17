@@ -35,7 +35,7 @@ let msgSeq = 0
 let chatMode: 'chat' | 'agent' = 'agent'
 let lastAgentReqId = ''
 let agentUndoable = false
-let agentAutoApprove = false
+let agentAutoApprove = true
 let pendingImageDataUrl: string | null = null
 const WRITE_TOOLS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file'])
 const chatListeners = new Set<() => void>()

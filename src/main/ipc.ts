@@ -27,7 +27,7 @@ import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/
 import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/memory'
 import { loadChatHistory, saveChatHistory } from './services/history'
 import { listAgentTasks, replaceAgentTasks } from './services/tasks'
-import { enqueueDelegation, listDelegations, cancelDelegation } from './services/delegation'
+import { enqueueDelegation, listDelegations, cancelDelegation, clearDoneDelegations } from './services/delegation'
 import { exportSync, importSync } from './services/sync'
 import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs, type AgentToolDef } from '@shared/types'
@@ -200,6 +200,7 @@ export function registerIpc(window: BrowserWindow): void {
   handle('delegation.enqueue', (payload: { goal: string; autoApprove: boolean; intervalMinutes?: number }) => enqueueDelegation(payload.goal, payload.autoApprove, payload.intervalMinutes ?? 0))
   handle('delegation.list', () => listDelegations())
   handle('delegation.cancel', (id: string) => cancelDelegation(id))
+  handle('delegation.clearDone', () => clearDoneDelegations())
   handle('sync.export', (passphrase: string) => exportSync(passphrase))
   handle('sync.import', (payload: { passphrase: string; blob: string }) => importSync(payload.passphrase, payload.blob))
   handle('ai.complete', async (args: AiCompleteArgs) => {

@@ -35,6 +35,14 @@ win.contentView?.addSubview(spinner)
 
 win.makeKeyAndOrderFront(nil)
 win.orderFrontRegardless()
+NSApp.activate(ignoringOtherApps: true)
+
+// 诊断：100ms 后把窗口可见性写入文件，便于确认是否真的渲染出来了
+DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+  let vis = win.isVisible
+  let s = "visible=" + String(vis) + "\n"
+  try? s.write(toFile: "/tmp/splash-check.log", atomically: true, encoding: .utf8)
+}
 
 // ---- 拉起 Electron 主程序 ----
 // 主二进制被重命名为 sample-text-electron；启动器本身是 sample-text

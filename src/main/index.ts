@@ -89,6 +89,13 @@ if (!gotLock) {
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
 
+    // 慢机器兜底：主窗口 400ms 内没就绪才弹启动窗口(快机器<400ms 就不闪)，慢机器有加载反馈
+    if (!HEADLESS) {
+      splashTimer = setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) createSplash()
+      }, 400)
+    }
+
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)
     }
@@ -114,6 +121,48 @@ if (!gotLock) {
   })
 }
 
+let splashWin: BrowserWindow | null = null
+let splashTimer: ReturnType<typeof setTimeout> | null = null
+
+function createSplash(): void {
+  if (splashWin) return
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:#1e1e1e;font-family:-apple-system,'PingFang SC',sans-serif;user-select:none;-webkit-app-region:no-drag}
+.box{display:flex;flex-direction:column;align-items:center;gap:16px}
+.logo{font-size:34px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
+.dot{width:22px;height:22px;border:2px solid #444;border-top-color:#66d9ef;border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+</style></head><body><div class="box"><div class="logo">📝 智能文本</div><div class="dot"></div></div></body></html>`
+  splashWin = new BrowserWindow({
+    width: 340,
+    height: 200,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#1e1e1e',
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: true,
+    center: true,
+    show: true
+  })
+  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+  splashWin.on('closed', () => {
+    splashWin = null
+  })
+}
+
+function destroySplash(): void {
+  if (splashTimer) {
+    clearTimeout(splashTimer)
+    splashTimer = null
+  }
+  if (splashWin && !splashWin.isDestroyed()) {
+    splashWin.close()
+  }
+  splashWin = null
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
@@ -136,6 +185,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
+    destroySplash()
     if (!HEADLESS) win.show()
   })
   win.webContents.once('did-finish-load', () => {

@@ -100,16 +100,7 @@ export function persistWorkspace(): void {
 /** 启动时恢复上次打开的会话 */
 export async function restoreWorkspace(): Promise<void> {
   const ws = await api.loadWorkspace()
-  // 恢复打开的文件夹目录
-  const folders = ws.folders ?? []
-  for (const f of folders) {
-    try {
-      await openFolder(f)
-    } catch {
-      // 目录已不存在则跳过
-    }
-  }
-  // 恢复打开的文件
+  // 先恢复打开的文件（快），让窗口秒开
   for (const p of ws.openFiles) {
     try {
       await openFile(p)
@@ -119,6 +110,16 @@ export async function restoreWorkspace(): Promise<void> {
   }
   if (ws.activeFile && store.getState().documents.has(ws.activeFile)) {
     store.setActivePath(ws.activeFile)
+  }
+  // 文件夹 + 递归监听是对超大目录(如 /Users/jack/Work 29GB)极慢的操作，
+  // 延迟到窗口显示之后再异步执行，绝不阻塞启动
+  const folders = (ws.folders ?? []).filter(Boolean)
+  if (folders.length > 0) {
+    setTimeout(() => {
+      for (const f of folders) {
+        void openFolder(f).catch(() => {})
+      }
+    }, 800)
   }
 }
 

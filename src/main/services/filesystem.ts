@@ -232,7 +232,7 @@ export function watchPaths(paths: string[], onEvent: (ev: FsChangeEvent) => void
   const watcher = chokidarWatch(paths, {
     ignoreInitial: true,
     ignored: (p) => isIgnored(p),
-    depth: 20,
+    depth: 5,
     awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 100 }
   })
   watcher.on('all', (event, path) => {

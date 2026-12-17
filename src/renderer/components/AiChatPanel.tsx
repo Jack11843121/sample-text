@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
-import type { MemoryFact } from '@shared/types'
+import type { AgentTask, MemoryFact } from '@shared/types'
 
 const api = window.sampleText
 
@@ -25,6 +25,8 @@ export function AiChatPanel() {
   const [showMemory, setShowMemory] = useState(false)
   const [facts, setFacts] = useState<MemoryFact[]>([])
   const [memInput, setMemInput] = useState('')
+  const [showTasks, setShowTasks] = useState(false)
+  const [tasks, setTasks] = useState<AgentTask[]>([])
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -55,6 +57,18 @@ export function AiChatPanel() {
     setShowMemory(next)
     if (next) loadFacts()
   }
+  function loadTasks(): void {
+    void api.listAgentTasks().then(setTasks).catch(() => {})
+  }
+  function toggleTasks(): void {
+    const next = !showTasks
+    setShowTasks(next)
+    if (next) loadTasks()
+  }
+  useEffect(() => {
+    if (showTasks) loadTasks()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTasks, messages])
 
   return (
     <div className="ai-chat">
@@ -62,6 +76,7 @@ export function AiChatPanel() {
         <span className="ai-chat-title">🤖 AI 助手</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}
+          <button className="ai-chat-clear" onClick={toggleTasks}>📋 任务</button>
           <button className="ai-chat-clear" onClick={toggleMemory}>🧠 记忆</button>
           <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>
             {mode === 'agent' ? '🤖 Agent' : '💬 聊天'}
@@ -70,6 +85,21 @@ export function AiChatPanel() {
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
       </div>
+      {showTasks ? (
+        <div className="ai-memory">
+          <div className="ai-memory-head">📋 任务清单（agent 做多步任务会自动列计划）</div>
+          <div className="ai-memory-list">
+            {tasks.length === 0 ? (
+              <div className="ai-memory-empty">暂无任务。给 agent 一个多步目标，它会用 update_tasks 列出计划。</div>
+            ) : tasks.map((t) => (
+              <div key={t.id} className="ai-memory-item">
+                <span className={'ai-task-dot ' + t.status}>{t.status === 'pending' ? '○' : t.status === 'in_progress' ? '◐' : '●'}</span>
+                <span className="ai-memory-text" style={t.status === 'done' ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{t.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {showMemory ? (
         <div className="ai-memory">
           <div className="ai-memory-head">🧠 长期记忆（跨会话，agent 会记住你的偏好）</div>

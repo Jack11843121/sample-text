@@ -897,3 +897,9 @@
   flex: 1; background: var(--bg-input); color: var(--fg); border: 1px solid var(--border);
   border-radius: 5px; padding: 6px 9px; font-size: 12.5px; outline: none; font-family: inherit;
 }
+
+/* ---- Agent 任务清单状态点 ---- */
+.ai-task-dot { flex: none; font-size: 13px; width: 16px; text-align: center; }
+.ai-task-dot.pending { color: var(--fg-dim); }
+.ai-task-dot.in_progress { color: var(--accent); }
+.ai-task-dot.done { color: #67c23a; }

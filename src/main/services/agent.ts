@@ -3,6 +3,7 @@ import { getAiConfig, isAiConfigured, chatWithTools, type ToolDef } from './ai'
 import { readFile, writeFile, readDir, deletePath, existsOk } from './filesystem'
 import { findInFiles } from './search'
 import { addMemoryFact, searchMemoryFacts } from './memory'
+import { replaceAgentTasks } from './tasks'
 import { exec } from 'child_process'
 import { promisify } from 'util'
 import { Notification } from 'electron'
@@ -84,6 +85,25 @@ const TOOLS: ToolDef[] = [
     name: 'recall',
     description: '从长期记忆里检索与关键词相关的事实（跨会话），用于回忆用户偏好或历史决策。',
     parameters: { type: 'object', properties: { query: { type: 'string', description: '检索关键词' } }, required: ['query'] }
+  },
+  {
+    name: 'update_tasks',
+    description: '更新你的任务清单（用于规划多步任务）。传入完整的新清单整体替换旧的；每项含 title 与 status（pending/in_progress/done）。',
+    parameters: {
+      type: 'object',
+      properties: {
+        tasks: {
+          type: 'array',
+          description: '任务清单',
+          items: {
+            type: 'object',
+            properties: { title: { type: 'string' }, status: { type: 'string', enum: ['pending', 'in_progress', 'done'] } },
+            required: ['title', 'status']
+          }
+        }
+      },
+      required: ['tasks']
+    }
   }
 ]
 
@@ -94,8 +114,9 @@ const SYSTEM_PROMPT =
   '规则：\n' +
   '1. 修改文件前务必先用 read_file 读取确认原文；编辑用 edit_file 并保证 oldText 与文件内容完全一致。\n' +
   '2. 当用户表达持久偏好、技术栈、项目约定或重要决策时，用 remember 记住；回答涉及用户偏好或历史时，先用 recall 检索记忆。\n' +
-  '3. 只依据工具返回的真实内容，不要臆造。\n' +
-  '4. 回答用中文、简洁准确。'
+  '3. 处理多步任务时，先用 update_tasks 列计划，边做边更新各步骤状态。\n' +
+  '4. 只依据工具返回的真实内容，不要臆造。\n' +
+  '5. 回答用中文、简洁准确。'
 
 function truncate(s: string, n: number): string {
   return s.length > n ? s.slice(0, n) + '\n…(已截断)' : s
@@ -181,6 +202,18 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const facts = await searchMemoryFacts(String(args.query ?? ''))
       if (facts.length === 0) return '（没有相关记忆）'
       return facts.slice(0, 12).map((f) => '- ' + f.text).join('\n')
+    }
+    if (name === 'update_tasks') {
+      const raw = Array.isArray(args.tasks) ? args.tasks : []
+      const items = raw
+        .map((t) => {
+          const o = t as { title?: unknown; status?: unknown }
+          const st: 'pending' | 'in_progress' | 'done' = o.status === 'done' ? 'done' : o.status === 'in_progress' ? 'in_progress' : 'pending'
+          return { title: String(o.title ?? '').trim(), status: st }
+        })
+        .filter((x) => x.title)
+      const saved = await replaceAgentTasks(items)
+      return '（已更新任务清单：' + saved.length + ' 项）'
     }
     return '（未知工具：' + name + '）'
   } catch (e) {

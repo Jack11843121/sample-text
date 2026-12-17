@@ -132,6 +132,13 @@ export interface MemoryFact {
   createdAt: number
 }
 
+/** Agent 任务清单条目 */
+export interface AgentTask {
+  id: string
+  title: string
+  status: 'pending' | 'in_progress' | 'done'
+}
+
 export interface BuildResultMatch {
   file?: string
   line?: number
@@ -334,6 +341,8 @@ export interface SampleTextApi {
   memoryRemove(id: string): Promise<void>
   loadChatHistory(): Promise<unknown[]>
   saveChatHistory(messages: unknown[]): Promise<void>
+  listAgentTasks(): Promise<AgentTask[]>
+  updateAgentTasks(items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]): Promise<AgentTask[]>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
   resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>

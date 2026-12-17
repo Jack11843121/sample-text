@@ -239,6 +239,13 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       await window.sampleText.saveChatHistory([])
       return 'ok=' + ok
     })()`)
+    await ck('tasksCrud', `(async()=>{
+      await window.sampleText.updateAgentTasks([{title:'A',status:'pending'},{title:'B',status:'done'}])
+      const list = await window.sampleText.listAgentTasks()
+      const ok = list.length === 2 && list[1].status === 'done'
+      await window.sampleText.updateAgentTasks([])
+      return 'ok=' + ok
+    })()`)
     // Markdown 本地图片解析冒烟
     const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
     {

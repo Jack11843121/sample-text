@@ -495,6 +495,8 @@ export function sendAgentChat(text: string): void {
   const editor = getFocusedEditor()
   const model = getFocusedModel()
   let ctx = ''
+  const folder = store.getState().folderPaths[0]
+  if (folder) ctx += '\n当前项目目录：' + folder
   if (path) ctx += '\n当前文件/目录：' + path
   if (editor && model) {
     const sel = editor.getSelection()

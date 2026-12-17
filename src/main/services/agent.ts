@@ -6,6 +6,7 @@ import { addMemoryFact, searchMemoryFacts } from './memory'
 import { replaceAgentTasks } from './tasks'
 import { exec } from 'child_process'
 import { promisify } from 'util'
+import { homedir } from 'os'
 import { Notification } from 'electron'
 
 const execAsync = promisify(exec)
@@ -72,7 +73,7 @@ const TOOLS: ToolDef[] = [
     description: '在 shell 里执行一条命令，返回 stdout/stderr（最多 30 秒、输出截断）。',
     parameters: {
       type: 'object',
-      properties: { command: { type: 'string', description: '要执行的命令' }, cwd: { type: 'string', description: '工作目录（可选）' } },
+      properties: { command: { type: 'string', description: '要执行的命令' }, cwd: { type: 'string', description: '工作目录（可选，默认用户主目录；执行项目相关命令时请设为当前项目目录）' } },
       required: ['command']
     }
   },
@@ -231,7 +232,8 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
     if (name === 'run_command') {
       const cmd = String(args.command ?? '')
       const cwd = String(args.cwd ?? '')
-      const r = await execAsync(cmd, { cwd: cwd || process.cwd(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
+      // 默认在用户主目录执行，而非应用安装目录；模型可在 cwd 里指定项目目录
+      const r = await execAsync(cmd, { cwd: cwd || homedir(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
       const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
       return out.trim() ? truncate(out, 6000) : '（命令执行完毕，无输出）'
     }

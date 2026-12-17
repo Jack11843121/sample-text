@@ -49,6 +49,11 @@ export async function removeMemoryFact(id: string): Promise<void> {
   await writeFacts(facts.filter((f) => f.id !== id))
 }
 
+export async function replaceMemoryFacts(facts: MemoryFact[]): Promise<void> {
+  const arr = Array.isArray(facts) ? facts.filter((f) => f && f.text) : []
+  await writeFacts(arr)
+}
+
 export async function searchMemoryFacts(query: string): Promise<MemoryFact[]> {
   const facts = await readFacts()
   const q = query.trim()

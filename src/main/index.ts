@@ -248,6 +248,11 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       await window.sampleText.updateAgentTasks([])
       return 'ok=' + ok
     })()`)
+    await ck('syncCrud', `(async()=>{
+      const blob = await window.sampleText.exportSync('selftest-pass')
+      const res = await window.sampleText.importSync('selftest-pass', blob)
+      return 'ok=' + (res && typeof res.memory === 'number' && typeof res.tasks === 'number')
+    })()`)
     // Markdown 本地图片解析冒烟
     const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
     {

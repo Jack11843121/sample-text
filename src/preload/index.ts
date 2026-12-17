@@ -94,6 +94,8 @@ const api: SampleTextApi = {
   enqueueDelegation: (goal: string, autoApprove: boolean, intervalMinutes = 0) => invoke<Delegation>('delegation.enqueue', { goal, autoApprove, intervalMinutes }),
   listDelegations: () => invoke<Delegation[]>('delegation.list'),
   cancelDelegation: (id: string) => invoke<void>('delegation.cancel', id),
+  exportSync: (passphrase: string) => invoke<string>('sync.export', passphrase),
+  importSync: (passphrase: string, blob: string) => invoke<{ memory: number; tasks: number; history: number }>('sync.import', { passphrase, blob }),
   resolveMarkdownImages: (html: string, filePath: string) =>
     invoke<MarkdownImagesResult>('markdown.images', html, filePath),
   watchProjectPaths: (paths: string[]) => invoke<void>('project.watch', paths),

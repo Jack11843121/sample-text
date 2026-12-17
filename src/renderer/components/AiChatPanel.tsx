@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { store, useAppState } from '../store'
 import { clearChat, doAgentUndo, getChatMessages, getChatMode, getPendingImage, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, setPendingImage, subscribeChat } from '../features/ai'
 import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
+import { promptText } from '../features/prompt'
 
 const api = window.sampleText
 
@@ -31,6 +32,7 @@ export function AiChatPanel() {
   const [delegs, setDelegs] = useState<Delegation[]>([])
   const [delegInput, setDelegInput] = useState('')
   const [delegInterval, setDelegInterval] = useState(0)
+  const [showSync, setShowSync] = useState(false)
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -83,6 +85,34 @@ export function AiChatPanel() {
     if (showDeleg) loadDelegs()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showDeleg, messages])
+
+  async function doSyncExport(): Promise<void> {
+    const pass = await promptText('设置一个同步密码（用于加密导出，务必记住它）：')
+    if (!pass) return
+    try {
+      const blob = await api.exportSync(pass)
+      const dest = await api.saveDialog('sample-text-sync.txt')
+      if (dest.canceled || !dest.path) return
+      await api.writeFile(dest.path, blob)
+      store.notify('已导出加密备份 → 请上传到你的云盘，换设备后导入即可恢复', 8000)
+    } catch (e) {
+      store.notify('导出失败：' + String((e as Error)?.message ?? e), 6000)
+    }
+  }
+  async function doSyncImport(): Promise<void> {
+    const r = await api.openDialog()
+    if (r.canceled || !r.paths?.length) return
+    const pass = await promptText('输入同步密码：')
+    if (!pass) return
+    try {
+      const file = await api.readFile(r.paths[0])
+      const res = await api.importSync(pass, file.content)
+      store.notify('已恢复：记忆 ' + res.memory + ' 条 · 任务 ' + res.tasks + ' 条 · 对话 ' + res.history + ' 条', 8000)
+      loadFacts(); loadTasks(); loadDelegs()
+    } catch (e) {
+      store.notify('导入失败（密码错误或数据损坏）：' + String((e as Error)?.message ?? e), 6000)
+    }
+  }
   useEffect(() => {
     if (showTasks) loadTasks()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,6 +127,7 @@ export function AiChatPanel() {
           <button className={auto ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="开启后 Agent 改文件/跑命令不再逐条询问（仍可撤销）" onClick={() => setAgentAutoApprove(!auto)}>
             {auto ? '⚡ 自动执行' : '🖐 逐条确认'}
           </button>
+          <button className="ai-chat-clear" onClick={() => setShowSync(!showSync)}>🔒 同步</button>
           <button className="ai-chat-clear" onClick={toggleDeleg}>🎯 委派</button>
           <button className="ai-chat-clear" onClick={toggleTasks}>📋 任务</button>
           <button className="ai-chat-clear" onClick={toggleMemory}>🧠 记忆</button>
@@ -107,6 +138,18 @@ export function AiChatPanel() {
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
       </div>
+      {showSync ? (
+        <div className="ai-memory">
+          <div className="ai-memory-head">🔒 云端加密同步（可选，本地优先）</div>
+          <div className="ai-memory-empty" style={{ padding: '4px 0' }}>
+            把记忆 / 任务 / 会话历史打包成 AES-256 加密文件，你自己上传到任意云盘，换设备导入即可恢复——不绑定任何云服务。
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="ai-apply" style={{ flex: 1 }} onClick={() => void doSyncExport()}>⬇ 导出加密备份</button>
+            <button className="ai-copy" style={{ flex: 1 }} onClick={() => void doSyncImport()}>⬆ 导入恢复</button>
+          </div>
+        </div>
+      ) : null}
       {showDeleg ? (
         <div className="ai-memory">
           <div className="ai-memory-head">🎯 委派任务（后台排队执行，不阻塞聊天）</div>

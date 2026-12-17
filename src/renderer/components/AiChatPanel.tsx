@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
+import { renderChatMarkdown } from '../features/markdown'
 import { clearChat, doAgentUndo, getChatMessages, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, setAgentAutoApprove, stopAgentChat, subscribeChat } from '../features/ai'
 import { promptText } from '../features/prompt'
 import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
@@ -248,7 +249,9 @@ export function AiChatPanel() {
                       </div>
                     ) : null}
                     {m.busy && m.reasoning ? <div className="ai-reasoning">{m.reasoning}</div> : null}
-                    {m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
+                    {m.role === 'assistant' && m.content ? (
+                      <div className="ai-md" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.content) }} />
+                    ) : m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
                   </div>
                 </div>
               ))

@@ -27,7 +27,7 @@ import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/
 import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/memory'
 import { loadChatHistory, saveChatHistory } from './services/history'
 import { listAgentTasks, replaceAgentTasks } from './services/tasks'
-import { enqueueDelegation, listDelegations, cancelDelegation, clearDoneDelegations } from './services/delegation'
+import { enqueueDelegation, listDelegations, cancelDelegation, clearDoneDelegations, initDelegations } from './services/delegation'
 import { exportSync, importSync } from './services/sync'
 import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs, type AgentToolDef } from '@shared/types'
@@ -51,6 +51,8 @@ function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): v
 }
 
 export function registerIpc(window: BrowserWindow): void {
+  // 恢复启动前持久化的委派记录（在途任务标记中断）
+  void initDelegations()
   win = window
   // ipcMain.handle 只能注册一次：macOS 上窗口关闭后再次 activate 会重建窗口，
   // 此处必须跳过重复注册，仅重绑当前窗口引用，否则抛「Attempted to register a second handler」。

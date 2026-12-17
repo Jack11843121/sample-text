@@ -1,3 +1,6 @@
+import { app } from 'electron'
+import { promises as fs } from 'fs'
+import { join, dirname } from 'path'
 import { startAgent } from './agent'
 
 export interface Delegation {
@@ -18,6 +21,42 @@ let processing = false
 
 // 委派记录上限：防止长期运行/周期任务无限堆积
 const MAX_DELEGS = 300
+
+function delegPath(): string {
+  return join(app.getPath('userData'), 'sample-text', 'delegations.json')
+}
+
+async function persist(): Promise<void> {
+  try {
+    const p = delegPath()
+    await fs.mkdir(dirname(p), { recursive: true })
+    await fs.writeFile(p, JSON.stringify(items), 'utf8')
+  } catch {
+    /* 忽略持久化失败 */
+  }
+}
+
+/** 启动时恢复持久化的委派记录；在途任务标记为中断 */
+export async function initDelegations(): Promise<void> {
+  try {
+    const raw = await fs.readFile(delegPath(), 'utf8')
+    const arr = JSON.parse(raw) as Delegation[]
+    if (Array.isArray(arr)) {
+      for (const d of arr) {
+        if (d.status === 'running' || d.status === 'queued') {
+          d.status = 'error'
+          d.error = '应用重启中断'
+        }
+        d.result = d.result && d.result.length > 400 ? d.result.slice(0, 400) + '…' : d.result
+      }
+      items.push(...arr.slice(0, MAX_DELEGS))
+      seq = items.length
+      emit()
+    }
+  } catch {
+    /* 首次/损坏忽略 */
+  }
+}
 
 function emit(): void {
   for (const l of listeners) l()
@@ -53,7 +92,10 @@ export function clearDoneDelegations(): number {
   for (let i = items.length - 1; i >= 0; i--) {
     if (items[i].status !== 'queued' && items[i].status !== 'running') items.splice(i, 1)
   }
-  if (items.length !== before) emit()
+  if (items.length !== before) {
+    emit()
+    void persist()
+  }
   return before - items.length
 }
 
@@ -63,6 +105,7 @@ export function enqueueDelegation(goal: string, autoApprove: boolean, intervalMi
   items.unshift(d)
   trimItems()
   emit()
+  void persist()
   void processQueue(autoApprove)
   return d
 }
@@ -74,6 +117,7 @@ export function cancelDelegation(id: string): void {
     d.error = '已取消'
     d.updatedAt = Date.now()
     emit()
+    void persist()
   }
 }
 
@@ -100,6 +144,7 @@ async function processQueue(autoApprove: boolean): Promise<void> {
             d.updatedAt = Date.now()
             trimItems()
             emit()
+            void persist()
             resolve()
             // 周期任务：完成后延迟再排自己
             if (d.intervalMinutes && d.intervalMinutes > 0) {
@@ -118,6 +163,7 @@ async function processQueue(autoApprove: boolean): Promise<void> {
             d.error = err
             d.updatedAt = Date.now()
             emit()
+            void persist()
             resolve()
           }
         )

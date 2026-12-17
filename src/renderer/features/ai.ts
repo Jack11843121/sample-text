@@ -555,11 +555,11 @@ export function sendAgentChat(text: string): void {
   })
 
   const sys = '你是运行在本地编辑器里的个人助手，可用工具读取文件/列目录/搜索项目来回答问题。回答时请依据工具返回的真实内容。' + ctx
+  // 只带最近 20 条历史，避免长对话 token 爆炸
+  const history = chatMessages.filter((m) => !m.busy && m.content && !m.error).slice(-20)
   const conv: AiMessage[] = [
     { role: 'system', content: sys },
-    ...chatMessages
-      .filter((m) => !m.busy && m.content && !m.error)
-      .map((m) => ({ role: m.role, content: m.content }))
+    ...history.map((m) => ({ role: m.role, content: m.content }))
   ]
   void api.agentChat(reqId, conv, agentAutoApprove, getPluginAgentTools()).catch((err) => {
     if (finished) return
@@ -568,6 +568,16 @@ export function sendAgentChat(text: string): void {
     chatBusy = false
     notifyChat()
   })
+}
+
+/** 停止当前正在运行的 Agent */
+export function stopAgentChat(): void {
+  if (!chatBusy) return
+  void api.agentCancel(lastAgentReqId)
+  // 立即置闲并提示，避免看起来卡住；后台循环会在下轮检测到取消并发「已停止」错误兜底
+  chatBusy = false
+  chatMessages = chatMessages.map((m) => (m.busy ? { ...m, busy: false, content: m.content || '（已停止）' } : m))
+  notifyChat()
 }
 
 // ---------------------------------------------------------------------------

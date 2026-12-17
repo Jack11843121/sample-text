@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
-import { clearChat, doAgentUndo, getChatMessages, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, setAgentAutoApprove, subscribeChat } from '../features/ai'
+import { clearChat, doAgentUndo, getChatMessages, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, setAgentAutoApprove, stopAgentChat, subscribeChat } from '../features/ai'
 import { promptText } from '../features/prompt'
 import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
 
@@ -267,9 +267,11 @@ export function AiChatPanel() {
                 }
               }}
             />
-            <button className="ai-chat-send" disabled={busy || !input.trim()} onClick={send}>
-              {busy ? '…' : '发送'}
-            </button>
+            {busy ? (
+              <button className="ai-chat-send stop" title="停止当前 Agent" onClick={() => stopAgentChat()}>■ 停止</button>
+            ) : (
+              <button className="ai-chat-send" disabled={!input.trim()} onClick={send}>发送</button>
+            )}
           </div>
         </>
       )}

@@ -771,6 +771,7 @@
   padding: 0 16px; cursor: pointer; font-size: 13px;
 }
 .ai-chat-send:disabled { opacity: .5; cursor: default; }
+.ai-chat-send.stop { background: #d9534f; font-weight: 600; }
 
 /* ---- 面包屑 ---- */
 .breadcrumb {

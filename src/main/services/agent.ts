@@ -279,8 +279,18 @@ export function startAgent(
         tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[]
         tool_call_id?: string
       }
+      // 自动注入最近长期记忆，让 Agent 无需手动 recall 也能参考用户偏好/约定
+      let memoryCtx = ''
+      try {
+        const recent = await searchMemoryFacts('')
+        if (recent.length > 0) {
+          memoryCtx = '\n\n【你的长期记忆（用户偏好/技术栈/项目约定，回答时自动参考）】\n' + recent.slice(0, 10).map((f) => '- ' + f.text).join('\n')
+        }
+      } catch {
+        /* 忽略记忆加载失败 */
+      }
       const conv: WireMessage[] = [
-        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'system', content: SYSTEM_PROMPT + memoryCtx },
         ...messages.map((m) => ({ role: m.role, content: m.content }))
       ]
       const allTools: ToolDef[] = [...TOOLS, ...(pluginTools ?? [])]

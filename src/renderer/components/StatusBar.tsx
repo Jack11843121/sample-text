@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { useAppState } from '../store'
+import { store, useAppState } from '../store'
 import { getFocusedEditor, getFocusedModel, onEditorStatus } from '../editor/session'
 import { currentEncodingLabel, currentEolLabel, currentIndentLabel } from '../io'
 
@@ -33,6 +33,9 @@ export function StatusBar() {
 
   return (
     <footer className="statusbar">
+      <button className="status-item status-ai" title="打开 AI 助手（聊天 / Agent）· Cmd⌥L" onClick={() => store.toggleAiChat()}>
+        🤖 智能助手
+      </button>
       <div className="status-item">行 {line}, 列 {col}</div>
       {selCount > 1 ? <div className="status-item">{selCount} 个选择</div> : null}
       {sel && !sel.isEmpty() ? (

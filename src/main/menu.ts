@@ -156,6 +156,9 @@ export function buildMenu(_win: BrowserWindow): Menu {
     {
       label: 'Tools',
       submenu: [
+        cmd('🤖 AI 助手（聊天 / Agent）', 'show_ai_chat', 'CmdOrCtrl+Alt+L'),
+        cmd('AI 处理选中文本…', 'ai_inline', 'CmdOrCtrl+Alt+E'),
+        { type: 'separator' },
         cmd('Command Palette…', 'show_command_palette', 'CmdOrCtrl+Shift+P'),
         cmd('Show Build Results', 'show_build_results'),
         cmd('Build', 'run_build', 'CmdOrCtrl+B'),

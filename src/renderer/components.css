@@ -906,3 +906,10 @@
 
 /* ---- Agent 自动执行开关高亮 ---- */
 .ai-auto-on { color: #e6a23c !important; border-color: #e6a23c !important; font-weight: 700; }
+
+/* ---- 状态栏 AI 入口 ---- */
+.status-ai {
+  cursor: pointer; color: var(--accent); font-weight: 600; font-size: 12px;
+  border: none; background: transparent; padding: 0 6px; font-family: inherit;
+}
+.status-ai:hover { text-decoration: underline; }

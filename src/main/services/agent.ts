@@ -252,9 +252,11 @@ export function startAgent(
   reqId: string,
   messages: AiMessage[],
   autoApprove: boolean,
+  pluginTools: ToolDef[],
   onEvent: (ev: Omit<AgentEvent, 'reqId'>) => void,
   onDone: (text: string) => void,
-  onError: (message: string) => void
+  onError: (message: string) => void,
+  onToolExec?: (name: string, args: Record<string, unknown>) => Promise<string>
 ): void {
   void (async () => {
     try {
@@ -273,10 +275,11 @@ export function startAgent(
         { role: 'system', content: SYSTEM_PROMPT },
         ...messages.map((m) => ({ role: m.role, content: m.content }))
       ]
+      const allTools: ToolDef[] = [...TOOLS, ...(pluginTools ?? [])]
 
       for (let step = 0; step < 10; step++) {
         if (pending.has(reqId)) { onError('已停止'); return }
-        const r = await chatWithTools(cfg, conv as unknown[], TOOLS)
+        const r = await chatWithTools(cfg, conv as unknown[], allTools)
 
         if (r.toolCalls.length > 0) {
           conv.push({
@@ -290,7 +293,10 @@ export function startAgent(
             try { parsed = JSON.parse(t.arguments) as Record<string, unknown> } catch { /* keep {} */ }
 
             let result: string
-            if (DANGEROUS.has(t.name) && !autoApprove) {
+            const isPluginTool = (pluginTools ?? []).some((p) => p.name === t.name)
+            if (isPluginTool && onToolExec) {
+              result = await onToolExec(t.name, parsed)
+            } else if (DANGEROUS.has(t.name) && !autoApprove) {
               const info = prepareTool(t.name, parsed)
               const ap = makeApproval()
               onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })

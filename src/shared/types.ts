@@ -139,6 +139,13 @@ export interface AgentTask {
   status: 'pending' | 'in_progress' | 'done'
 }
 
+/** Agent 工具定义（插件可注册） */
+export interface AgentToolDef {
+  name: string
+  description: string
+  parameters: Record<string, unknown>
+}
+
 export interface BuildResultMatch {
   file?: string
   line?: number
@@ -332,7 +339,8 @@ export interface SampleTextApi {
 
   // AI
   aiChat(reqId: string, messages: AiMessage[]): Promise<void>
-  agentChat(reqId: string, messages: AiMessage[], autoApprove?: boolean): Promise<void>
+  agentChat(reqId: string, messages: AiMessage[], autoApprove?: boolean, pluginTools?: AgentToolDef[]): Promise<void>
+  agentToolResult(requestId: string, result: string): Promise<void>
   agentCancel(reqId: string): Promise<void>
   agentApprove(approvalId: string, ok: boolean): Promise<void>
   agentUndo(reqId: string): Promise<string>
@@ -387,7 +395,8 @@ export const IPC = {
   AI_ERROR: 'ai:error',
   AGENT_STREAM: 'agent:stream',
   AGENT_DONE: 'agent:done',
-  AGENT_ERROR: 'agent:error'
+  AGENT_ERROR: 'agent:error',
+  AGENT_TOOL_EXEC: 'agent:toolExec'
 } as const
 
 export type IpcResponse<T> = { ok: true; data: T } | { ok: false; error: string }

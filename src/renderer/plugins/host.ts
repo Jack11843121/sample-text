@@ -1,5 +1,6 @@
 import { registerCommand, registerCommandMeta, runCommand, type CommandHandler } from '../commands/registry'
 import { store } from '../store'
+import { IPC, type AgentToolDef } from '@shared/types'
 
 /**
  * JS 插件宿主（信任模型与 Sublime 一致：用户安装的包即受信代码，进程内运行）。
@@ -19,6 +20,7 @@ export interface PluginApi {
   name: string
   registerCommand(def: PluginCommandDef, handler: CommandHandler): void
   addCommand(def: PluginCommandDef, handler: CommandHandler): void
+  registerAgentTool(def: AgentToolDef, handler: (args: Record<string, unknown>) => string | Promise<string>): void
   on(event: PluginEvent, handler: (payload: unknown) => void): void
   notify(message: string, timeoutMs?: number): void
   log(...args: unknown[]): void
@@ -31,6 +33,20 @@ export interface PluginApi {
 const listeners = new Map<PluginEvent, Array<(payload: unknown) => void>>()
 const loadedPlugins: string[] = []
 
+// 插件注册的 agent 工具：定义(schema) → 主进程给模型；handler → 渲染层执行
+const agentToolDefs: AgentToolDef[] = []
+const agentToolHandlers = new Map<string, (args: Record<string, unknown>) => string | Promise<string>>()
+
+export function getPluginAgentTools(): AgentToolDef[] {
+  return agentToolDefs
+}
+
+function dispatchAgentTool(name: string, args: Record<string, unknown>): Promise<string> {
+  const h = agentToolHandlers.get(name)
+  if (!h) return Promise.resolve('(插件工具不存在: ' + name + ')')
+  return Promise.resolve(h(args)).then((r) => String(r)).catch((e) => '(插件工具执行失败: ' + String((e as Error).message) + ')')
+}
+
 const api = window.sampleText
 
 function makeApi(packageName: string): PluginApi {
@@ -42,6 +58,11 @@ function makeApi(packageName: string): PluginApi {
     name: packageName,
     registerCommand: registerCmd,
     addCommand: registerCmd,
+    registerAgentTool(def, handler) {
+      if (!def?.name || agentToolHandlers.has(def.name)) return
+      agentToolDefs.push(def)
+      agentToolHandlers.set(def.name, handler)
+    },
     on(event, handler) {
       const list = listeners.get(event) ?? []
       list.push(handler)
@@ -100,3 +121,11 @@ export function emitPluginEvent(event: PluginEvent, payload: unknown): void {
     }
   }
 }
+
+// 主进程 agent 遇到插件工具时下发执行请求 → 渲染层调度 handler → 回传结果
+api.on(IPC.AGENT_TOOL_EXEC, (p) => {
+  const e = p as { requestId: string; name: string; args: Record<string, unknown> }
+  void dispatchAgentTool(e.name, e.args ?? {}).then((result) => {
+    void api.agentToolResult(e.requestId, result)
+  })
+})

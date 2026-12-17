@@ -27,13 +27,17 @@ import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/mem
 import { loadChatHistory, saveChatHistory } from './services/history'
 import { listAgentTasks, replaceAgentTasks } from './services/tasks'
 import { resolveMarkdownImages } from './services/markdown'
-import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs } from '@shared/types'
+import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs, type AgentToolDef } from '@shared/types'
 import type { FSWatcher } from 'chokidar'
 
 let win: BrowserWindow | null = null
 let fsWatcher: FSWatcher | null = null
 let watchedPaths: string[] = []
 let ipcHandlersRegistered = false
+
+// 插件 agent 工具执行桥：主进程 → 渲染层 handler → 回传结果
+const toolExecWaiters = new Map<string, (r: string) => void>()
+let toolExecSeq = 0
 
 function send(channel: string, ...args: unknown[]): void {
   if (win && !win.isDestroyed()) win.webContents.send(channel, ...args)
@@ -149,15 +153,31 @@ export function registerIpc(window: BrowserWindow): void {
   handle('ai.cancel', (reqId: string) => {
     cancelChat(reqId)
   })
-  handle('agent.chat', (payload: { reqId: string; messages: AiMessage[]; autoApprove?: boolean }) => {
+  handle('agent.chat', (payload: { reqId: string; messages: AiMessage[]; autoApprove?: boolean; pluginTools?: AgentToolDef[] }) => {
+    const onToolExec = (name: string, args: Record<string, unknown>): Promise<string> =>
+      new Promise((resolve) => {
+        const id = 'te-' + ++toolExecSeq
+        toolExecWaiters.set(id, resolve)
+        send(IPC.AGENT_TOOL_EXEC, { requestId: id, name, args })
+        setTimeout(() => {
+          const w = toolExecWaiters.get(id)
+          if (w) { toolExecWaiters.delete(id); w('（插件工具执行超时）') }
+        }, 30_000)
+      })
     startAgent(
       payload.reqId,
       payload.messages,
       payload.autoApprove ?? false,
+      payload.pluginTools ?? [],
       (ev) => send(IPC.AGENT_STREAM, { reqId: payload.reqId, ...ev }),
       (text) => send(IPC.AGENT_DONE, { reqId: payload.reqId, text }),
-      (message) => send(IPC.AGENT_ERROR, { reqId: payload.reqId, message })
+      (message) => send(IPC.AGENT_ERROR, { reqId: payload.reqId, message }),
+      onToolExec
     )
+  })
+  handle('agent.toolResult', (payload: { requestId: string; result: string }) => {
+    const w = toolExecWaiters.get(payload.requestId)
+    if (w) { toolExecWaiters.delete(payload.requestId); w(payload.result) }
   })
   handle('agent.cancel', (reqId: string) => {
     cancelAgent(reqId)

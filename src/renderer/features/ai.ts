@@ -3,6 +3,7 @@ import { registerCommand, registerCommandMeta } from '../commands/registry'
 import { getFocusedEditor, getFocusedModel, getFocusedPath } from '../editor/session'
 import { store } from '../store'
 import { IPC, type AiMessage, type AgentEvent } from '@shared/types'
+import { getPluginAgentTools } from '../plugins/host'
 
 const api = window.sampleText
 
@@ -544,7 +545,7 @@ export function sendAgentChat(text: string): void {
       .filter((m) => !m.busy && m.content && !m.error)
       .map((m) => ({ role: m.role, content: m.content }))
   ]
-  void api.agentChat(reqId, conv, agentAutoApprove).catch((err) => {
+  void api.agentChat(reqId, conv, agentAutoApprove, getPluginAgentTools()).catch((err) => {
     if (finished) return
     offStream(); offDone(); offErr()
     chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: '⚠️ ' + String((err as Error)?.message ?? err), busy: false, error: true } : m))

@@ -117,12 +117,23 @@ if (!gotLock) {
         mainWindow = createMainWindow()
         registerIpc(mainWindow)
         Menu.setApplicationMenu(buildMenu(mainWindow))
+      } else {
+        // 从后台唤醒：显示被隐藏的窗口（毫秒级恢复）
+        for (const w of BrowserWindow.getAllWindows()) w.show()
+        mainWindow?.focus()
       }
     })
   })
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  // macOS：⌘Q 改为隐藏而非退出 → 应用常驻内存，下次打开毫秒级（点 dock 图标立即显示窗口）
+  app.on('before-quit', (e) => {
+    if (process.platform !== 'darwin') return
+    e.preventDefault()
+    for (const w of BrowserWindow.getAllWindows()) w.hide()
   })
 }
 

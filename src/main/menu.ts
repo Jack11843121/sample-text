@@ -31,7 +31,8 @@ export function buildMenu(_win: BrowserWindow): Menu {
               { role: 'hideOthers' as const },
               { role: 'unhide' as const },
               { type: 'separator' as const },
-              { role: 'quit' as const }
+              { role: 'quit' as const, label: '关闭窗口（保持后台运行）' },
+              { label: '完全退出 sample-text', accelerator: 'Alt+Cmd+Q', click: () => app.exit(0) }
             ]
           }
         ]

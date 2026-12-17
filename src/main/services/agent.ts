@@ -1,5 +1,5 @@
 import type { AgentEvent, AiMessage } from '@shared/types'
-import { getAiConfig, isAiConfigured, chatWithTools, type ToolDef } from './ai'
+import { getAiConfig, isAiConfigured, chatWithTools, getAgentModel, getAgentFallbackModel, type ToolDef } from './ai'
 import { readFile, writeFile, readDir, deletePath, existsOk } from './filesystem'
 import { findInFiles } from './search'
 import { addMemoryFact, searchMemoryFacts } from './memory'
@@ -279,7 +279,19 @@ export function startAgent(
 
       for (let step = 0; step < 10; step++) {
         if (pending.has(reqId)) { onError('已停止'); return }
-        const r = await chatWithTools(cfg, conv as unknown[], allTools)
+        const primary = getAgentModel(cfg)
+        const fallback = getAgentFallbackModel(cfg)
+        let r: Awaited<ReturnType<typeof chatWithTools>>
+        try {
+          r = await chatWithTools(cfg, conv as unknown[], allTools, primary)
+        } catch (e) {
+          // 工具调用失败时自动降级到回退模型（如补全模型 deepseek-chat），提升可靠性
+          if (fallback && fallback !== primary) {
+            r = await chatWithTools(cfg, conv as unknown[], allTools, fallback)
+          } else {
+            throw e
+          }
+        }
 
         if (r.toolCalls.length > 0) {
           conv.push({

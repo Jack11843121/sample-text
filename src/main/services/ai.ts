@@ -8,6 +8,7 @@ export interface AiConfig {
   apiKey: string
   chatModel: string
   completionModel: string
+  agentModel: string
   temperature: number
   maxTokens: number
   enabled: boolean
@@ -19,9 +20,20 @@ const DEFAULT_AI: AiConfig = {
   apiKey: '',
   chatModel: 'deepseek-chat',
   completionModel: '', // 空 = 复用 chatModel
+  agentModel: '', // 空 = 复用 completionModel → chatModel（工具调用用最稳的模型）
   temperature: 0.7,
   maxTokens: 2048,
   enabled: true
+}
+
+/** Agent 工具调用主用模型（默认对话模型，之前验证能稳定 tool-call） */
+export function getAgentModel(cfg: AiConfig): string {
+  return cfg.agentModel || cfg.chatModel
+}
+
+/** Agent 工具调用降级模型（主用失败时回退） */
+export function getAgentFallbackModel(cfg: AiConfig): string {
+  return cfg.completionModel || cfg.chatModel
 }
 
 export async function getAiConfig(): Promise<AiConfig> {
@@ -220,27 +232,38 @@ export async function complete(prompt: string, args?: { model?: string; temperat
     const j = (await res.json()) as { response?: string }
     return j.response ?? ''
   }
-  const res = await fetchWithTimeout(
-    base + '/chat/completions',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: args?.temperature ?? cfg.temperature,
-        max_tokens: args?.maxTokens ?? cfg.maxTokens,
-        stream: false
-      })
-    },
-    60_000
-  )
-  if (!res.ok) {
-    const t = await res.text().catch(() => '')
-    throw new Error('HTTP ' + res.status + (t ? ': ' + t.slice(0, 200) : ''))
+  const tryCompletion = async (m: string): Promise<string> => {
+    const res = await fetchWithTimeout(
+      base + '/chat/completions',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
+        body: JSON.stringify({
+          model: m,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: args?.temperature ?? cfg.temperature,
+          max_tokens: args?.maxTokens ?? cfg.maxTokens,
+          stream: false
+        })
+      },
+      60_000
+    )
+    if (!res.ok) {
+      const t = await res.text().catch(() => '')
+      throw new Error('HTTP ' + res.status + (t ? ': ' + t.slice(0, 200) : ''))
+    }
+    const j = (await res.json()) as { choices?: { message?: { content?: string } }[] }
+    return j.choices?.[0]?.message?.content ?? ''
   }
-  const j = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-  return j.choices?.[0]?.message?.content ?? ''
+  try {
+    return await tryCompletion(model)
+  } catch (e) {
+    // 补全模型无效（如 Model not exist）时回退对话模型
+    if (cfg.completionModel && cfg.completionModel !== cfg.chatModel) {
+      return await tryCompletion(cfg.chatModel)
+    }
+    throw e
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -259,8 +282,9 @@ interface ToolCallResult {
 }
 
 /** 一次非流式 chat.completions 调用，返回正文与 tool_calls（agent 循环用） */
-export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: ToolDef[]): Promise<ToolCallResult> {
+export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: ToolDef[], modelOverride?: string): Promise<ToolCallResult> {
   const base = cfg.baseURL.replace(/\/+$/, '')
+  const model = modelOverride || getAgentModel(cfg)
   // OpenAI function-calling 标准格式：tools 每项需 { type: 'function', function: {...} }
   const wireTools = tools.map((t) => ({ type: 'function', function: t }))
   const res = await fetchWithTimeout(
@@ -269,7 +293,7 @@ export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: T
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
       body: JSON.stringify({
-        model: cfg.chatModel,
+        model,
         messages,
         tools: wireTools,
         temperature: cfg.temperature,

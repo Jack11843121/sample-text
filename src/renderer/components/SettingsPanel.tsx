@@ -11,6 +11,7 @@ interface FormState {
   baseURL: string
   chatModel: string
   completionModel: string
+  agentModel: string
   temperature: number
   maxTokens: number
   enabled: boolean
@@ -41,6 +42,7 @@ function currentForm(): FormState {
     baseURL: typeof ai.baseURL === 'string' ? ai.baseURL : 'https://api.deepseek.com/v1',
     chatModel: typeof ai.chatModel === 'string' ? ai.chatModel : 'deepseek-chat',
     completionModel: typeof ai.completionModel === 'string' ? ai.completionModel : '',
+    agentModel: typeof ai.agentModel === 'string' ? ai.agentModel : '',
     temperature: typeof ai.temperature === 'number' ? ai.temperature : 0.7,
     maxTokens: typeof ai.maxTokens === 'number' ? ai.maxTokens : 2048,
     enabled: (ai.enabled as boolean) !== false,
@@ -70,6 +72,7 @@ export function SettingsPanel() {
     set('baseURL', p.baseURL)
     set('chatModel', p.chatModel)
     set('completionModel', '')
+    set('agentModel', '')
   }
 
   async function save(): Promise<void> {
@@ -80,6 +83,7 @@ export function SettingsPanel() {
         baseURL: form.baseURL,
         chatModel: form.chatModel,
         completionModel: form.completionModel || '',
+        agentModel: form.agentModel || '',
         temperature: form.temperature,
         maxTokens: form.maxTokens,
         enabled: form.enabled
@@ -152,6 +156,10 @@ export function SettingsPanel() {
             <div style={row}>
               <label style={lbl}>补全模型</label>
               <input style={inp} placeholder="留空 = 用对话模型" value={form.completionModel} onChange={(e) => set('completionModel', e.target.value)} />
+            </div>
+            <div style={row}>
+              <label style={lbl}>Agent 模型</label>
+              <input style={inp} placeholder="留空 = 用补全模型/对话模型" value={form.agentModel} onChange={(e) => set('agentModel', e.target.value)} />
             </div>
             <div style={row}>
               <label style={lbl}>温度</label>

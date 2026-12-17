@@ -151,6 +151,7 @@ export interface Delegation {
   id: string
   goal: string
   status: 'queued' | 'running' | 'done' | 'error'
+  intervalMinutes?: number
   result?: string
   error?: string
   createdAt: number
@@ -362,7 +363,7 @@ export interface SampleTextApi {
   saveChatHistory(messages: unknown[]): Promise<void>
   listAgentTasks(): Promise<AgentTask[]>
   updateAgentTasks(items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]): Promise<AgentTask[]>
-  enqueueDelegation(goal: string, autoApprove: boolean): Promise<Delegation>
+  enqueueDelegation(goal: string, autoApprove: boolean, intervalMinutes?: number): Promise<Delegation>
   listDelegations(): Promise<Delegation[]>
   cancelDelegation(id: string): Promise<void>
   aiCancel(reqId: string): Promise<void>

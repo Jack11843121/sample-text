@@ -30,6 +30,7 @@ export function AiChatPanel() {
   const [showDeleg, setShowDeleg] = useState(false)
   const [delegs, setDelegs] = useState<Delegation[]>([])
   const [delegInput, setDelegInput] = useState('')
+  const [delegInterval, setDelegInterval] = useState(0)
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -116,7 +117,7 @@ export function AiChatPanel() {
               return (
                 <div key={d.id} className="ai-memory-item">
                   <span style={{ fontSize: 13 }}>{icon}</span>
-                  <span className="ai-memory-text">{d.goal}{d.error ? <span style={{ color: '#e05353' }}> {d.error}</span> : null}</span>
+                  <span className="ai-memory-text">{d.goal}{d.intervalMinutes ? <span style={{ color: 'var(--accent)' }}> 🔁每{d.intervalMinutes}分</span> : null}{d.error ? <span style={{ color: '#e05353' }}> {d.error}</span> : null}</span>
                   {d.status === 'queued' ? <button className="ai-close" onClick={() => void api.cancelDelegation(d.id).then(loadDelegs)}>×</button> : null}
                 </div>
               )
@@ -130,9 +131,17 @@ export function AiChatPanel() {
               onChange={(e) => setDelegInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && delegInput.trim()) {
-                  void api.enqueueDelegation(delegInput.trim(), auto).then(() => { setDelegInput(''); loadDelegs() })
+                  void api.enqueueDelegation(delegInput.trim(), auto, delegInterval).then(() => { setDelegInput(''); loadDelegs() })
                 }
               }}
+            />
+            <input
+              className="ai-input"
+              style={{ width: 92, flex: 'none', marginLeft: 6 }}
+              type="number" min={0} step={1} placeholder="每N分"
+              title="每 N 分钟重复（0=只跑一次）"
+              value={delegInterval || ''}
+              onChange={(e) => setDelegInterval(parseInt(e.target.value, 10) || 0)}
             />
           </div>
         </div>

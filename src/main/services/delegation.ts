@@ -4,6 +4,7 @@ export interface Delegation {
   id: string
   goal: string
   status: 'queued' | 'running' | 'done' | 'error'
+  intervalMinutes?: number
   result?: string
   error?: string
   createdAt: number
@@ -31,8 +32,8 @@ export function listDelegations(): Delegation[] {
 }
 
 /** 委派一个目标：入队，后台顺序执行（不阻塞聊天），完成后 startAgent 会弹系统通知 */
-export function enqueueDelegation(goal: string, autoApprove: boolean): Delegation {
-  const d: Delegation = { id: 'd' + ++seq + '-' + Date.now(), goal: goal.trim(), status: 'queued', createdAt: Date.now(), updatedAt: Date.now() }
+export function enqueueDelegation(goal: string, autoApprove: boolean, intervalMinutes = 0): Delegation {
+  const d: Delegation = { id: 'd' + ++seq + '-' + Date.now(), goal: goal.trim(), status: 'queued', intervalMinutes: intervalMinutes > 0 ? intervalMinutes : undefined, createdAt: Date.now(), updatedAt: Date.now() }
   items.unshift(d)
   emit()
   void processQueue(autoApprove)
@@ -72,6 +73,17 @@ async function processQueue(autoApprove: boolean): Promise<void> {
             d.updatedAt = Date.now()
             emit()
             resolve()
+            // 周期任务：完成后延迟再排自己
+            if (d.intervalMinutes && d.intervalMinutes > 0) {
+              setTimeout(() => {
+                d.status = 'queued'
+                d.result = undefined
+                d.error = undefined
+                d.updatedAt = Date.now()
+                emit()
+                void processQueue(autoApprove)
+              }, d.intervalMinutes * 60_000)
+            }
           },
           (err) => {
             d.status = 'error'

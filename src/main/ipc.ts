@@ -194,7 +194,7 @@ export function registerIpc(window: BrowserWindow): void {
   handle('history.save', (messages: unknown[]) => saveChatHistory(messages))
   handle('tasks.list', () => listAgentTasks())
   handle('tasks.update', (items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]) => replaceAgentTasks(items))
-  handle('delegation.enqueue', (payload: { goal: string; autoApprove: boolean }) => enqueueDelegation(payload.goal, payload.autoApprove))
+  handle('delegation.enqueue', (payload: { goal: string; autoApprove: boolean; intervalMinutes?: number }) => enqueueDelegation(payload.goal, payload.autoApprove, payload.intervalMinutes ?? 0))
   handle('delegation.list', () => listDelegations())
   handle('delegation.cancel', (id: string) => cancelDelegation(id))
   handle('ai.complete', async (args: AiCompleteArgs) => {

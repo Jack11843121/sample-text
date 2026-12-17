@@ -90,7 +90,7 @@ const api: SampleTextApi = {
   saveChatHistory: (messages: unknown[]) => invoke<void>('history.save', messages),
   listAgentTasks: () => invoke<AgentTask[]>('tasks.list'),
   updateAgentTasks: (items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]) => invoke<AgentTask[]>('tasks.update', items),
-  enqueueDelegation: (goal: string, autoApprove: boolean) => invoke<Delegation>('delegation.enqueue', { goal, autoApprove }),
+  enqueueDelegation: (goal: string, autoApprove: boolean, intervalMinutes = 0) => invoke<Delegation>('delegation.enqueue', { goal, autoApprove, intervalMinutes }),
   listDelegations: () => invoke<Delegation[]>('delegation.list'),
   cancelDelegation: (id: string) => invoke<void>('delegation.cancel', id),
   resolveMarkdownImages: (html: string, filePath: string) =>

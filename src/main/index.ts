@@ -7,12 +7,18 @@ import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
 
-// 关键修复：老款 MacBook Air 集成显卡上，GPU 合成会卡死导致窗口永远画不出来(首帧不触发)
-// 文本编辑器不需要 GPU，强制软件渲染，规避 GPU 进程卡死导致的「点击后一直无窗口」
-app.disableHardwareAcceleration()
-
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
 const MAIN_T0 = Date.now()
+
+// 启动阶段日志：真实启动时把每阶段耗时追加写入，便于定位卡在哪
+function logStage(name: string): void {
+  try {
+    writeFileSync('/tmp/sample-text-startup.log', name + '=' + Math.round(process.uptime() * 1000) + 'ms\n', { flag: 'a' })
+  } catch {
+    /* 忽略 */
+  }
+}
+logStage('process-start')
 
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
@@ -72,21 +78,14 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+    logStage('whenReady')
     // 应用启动埋点
     track('usage', 'launch', { version: app.getVersion() })
 
     // 安全基线：默认拒绝所有权限请求
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
-    if (!HEADLESS) {
-      createSplash()
-      setSplashStage('正在启动服务…', 30)
-    }
     mainWindow = createMainWindow()
-    if (!HEADLESS) setSplashStage('正在加载界面…', 60)
-    mainWindow.webContents.once('did-finish-load', () => {
-      if (!HEADLESS) setSplashStage('正在渲染…', 88)
-    })
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
 
@@ -115,49 +114,6 @@ if (!gotLock) {
   })
 }
 
-let splashWin: BrowserWindow | null = null
-
-function createSplash(): void {
-  if (splashWin) return
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;font-family:-apple-system,'PingFang SC',sans-serif}
-.card{display:flex;flex-direction:column;align-items:center;gap:14px;background:#1e1e1e;border:1px solid #363636;border-radius:14px;padding:30px 44px;box-shadow:0 10px 44px rgba(0,0,0,.55)}
-.logo{font-size:34px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
-.stage{color:#9a9a93;font-size:13px;min-height:18px}
-.bar{width:220px;height:5px;background:#333;border-radius:3px;overflow:hidden}
-.bar-inner{height:100%;width:0%;background:linear-gradient(90deg,#66d9ef,#a6e22e);border-radius:3px;transition:width .35s ease}
-</style></head><body><div class="card"><div class="logo">📝 智能文本</div><div class="stage" id="stage">正在启动…</div><div class="bar"><div class="bar-inner" id="bar"></div></div></div></body></html>`
-  splashWin = new BrowserWindow({
-    width: 340,
-    height: 210,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    movable: true,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: false,
-    show: true
-  })
-  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-  splashWin.on('closed', () => {
-    splashWin = null
-  })
-}
-
-function setSplashStage(stage: string, pct: number): void {
-  if (!splashWin || splashWin.isDestroyed()) return
-  const js = `try{document.getElementById('stage').textContent=${JSON.stringify(stage)};document.getElementById('bar').style.width='${pct}%'}catch(e){}`
-  void splashWin.webContents.executeJavaScript(js).catch(() => {})
-}
-
-function destroySplash(): void {
-  if (splashWin && !splashWin.isDestroyed()) {
-    splashWin.close()
-  }
-  splashWin = null
-}
-
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
@@ -179,8 +135,11 @@ function createMainWindow(): BrowserWindow {
   })
 
   win.once('ready-to-show', () => {
-    destroySplash()
+    logStage('ready-to-show')
     if (!HEADLESS) win.show()
+  })
+  win.webContents.once('did-finish-load', () => {
+    logStage('did-finish-load')
   })
 
   if (HEADLESS) {

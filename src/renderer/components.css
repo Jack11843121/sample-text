@@ -911,7 +911,9 @@
 .status-ai {
   cursor: pointer; color: var(--accent); font-weight: 600; font-size: 12px;
   border: none; background: transparent; padding: 0 6px; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 3px;
 }
+.status-ico { font-size: 14px; line-height: 1; }
 .status-ai:hover { text-decoration: underline; }
 
 /* ---- 欢迎页（启动时不建编辑器，秒开） ---- */

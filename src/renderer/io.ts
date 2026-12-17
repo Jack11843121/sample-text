@@ -61,12 +61,15 @@ export async function openFile(path: string): Promise<void> {
   emitPluginEvent('file.open', { path })
 }
 
-export async function openFolder(folderPath: string): Promise<void> {
+export async function openFolder(folderPath: string, opts?: { watch?: boolean }): Promise<void> {
   const project = await api.resolveProject(folderPath)
   if (project) {
     store.setProject(project)
-    await api.watchProjectPaths(project.folders.map((f) => f.path))
-    refreshGitState()
+    // 启动恢复大目录时跳过 chokidar 递归监听（29GB 会卡数分钟）；用户显式打开时仍监听
+    if (opts?.watch !== false) {
+      await api.watchProjectPaths(project.folders.map((f) => f.path))
+      refreshGitState()
+    }
   }
 }
 
@@ -121,7 +124,8 @@ export async function restoreWorkspace(): Promise<void> {
   if (folders.length > 0) {
     setTimeout(() => {
       for (const f of folders) {
-        void openFolder(f).catch(() => {})
+        // 启动恢复：只恢复文件夹树到侧栏，不递归监听（大目录监听是启动卡顿元凶）
+        void openFolder(f, { watch: false }).catch(() => {})
       }
     }, 800)
   }

@@ -130,9 +130,7 @@ export function AiChatPanel() {
           <button className={auto ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="开启后 Agent 改文件/跑命令不再逐条询问（仍可撤销）" onClick={() => setAgentAutoApprove(!auto)}>
             {auto ? '⚡ 自动执行' : '🖐 要我审批'}
           </button>
-          <button className={showToolbox ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} onClick={() => setShowToolbox(!showToolbox)}>
-            {showToolbox ? '🤖 Agent' : '🧰 工具箱'}
-          </button>
+          <button className="ai-chat-clear" onClick={() => setShowToolbox(!showToolbox)}>🧰 工具箱</button>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button className="ai-chat-clear" onClick={() => clearChat()}>清空</button>
@@ -143,7 +141,7 @@ export function AiChatPanel() {
       {showToolbox ? (
         <div className="ai-toolbox">
           <div className="am-tabs">
-            <button className="am-tab am-back" title="返回 Agent 对话" onClick={() => setShowToolbox(false)}>← 返回对话</button>
+            <button className="am-tab am-back" title="返回 Agent 对话" onClick={() => setShowToolbox(false)}>← 返回 Agent</button>
             {toolboxTabs.map((t) => (
               <button key={t.id} className={toolboxTab === t.id ? 'am-tab active' : 'am-tab'} onClick={() => setToolboxTab(t.id)}>{t.label}</button>
             ))}

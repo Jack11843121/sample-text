@@ -8,6 +8,7 @@ import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
+const MAIN_T0 = Date.now()
 
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
@@ -191,8 +192,9 @@ function createMainWindow(): BrowserWindow {
 /** 无头自检：验证 preload/渲染层挂载与 IPC 往返（CI / 排障用） */
 async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
   win.webContents.once('did-finish-load', async () => {
-    await new Promise((r) => setTimeout(r, 2500))
     const results: Record<string, unknown> = {}
+    results['loadMs'] = Date.now() - MAIN_T0
+    await new Promise((r) => setTimeout(r, 2500))
     const ck = async (name: string, expr: string) => {
       try {
         results[name] = await win.webContents.executeJavaScript(expr, true)

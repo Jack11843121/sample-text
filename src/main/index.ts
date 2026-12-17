@@ -227,6 +227,31 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       const last = document.querySelectorAll('.ai-msg-text')[document.querySelectorAll('.ai-msg-text').length-1]
       return 'toolCards='+toolCards+' msgs='+msgs+' last='+(last?('('+last.textContent.slice(0,40).replace(/\\s+/g,' ')+')'):'')
     })()`)
+    // 写文件 + 审批 端到端：create_file → 弹审批 → 点允许 → 文件真的创建
+    const approvedFile = join(tmpdir(), 'agent-e2e-approved-' + Date.now() + '.txt')
+    await ck('aiWriteApproval', `(async()=>{
+      const ta = document.querySelector('.ai-chat-input')
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
+      setter.call(ta, '用 create_file 工具新建文件 ${approvedFile}，内容是 hello-agent')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise(r=>setTimeout(r,250))
+      document.querySelector('.ai-chat-send').click()
+      await new Promise(r=>setTimeout(r,16000))
+      const approve = document.querySelector('.ai-tool-actions .ai-apply')
+      const shown = !!approve
+      if (approve && !(approve).disabled) approve.click()
+      return 'approveShown='+shown
+    })()`)
+    await new Promise((r) => setTimeout(r, 3000))
+    {
+      const fsp = await import('fs/promises')
+      try {
+        const c = await fsp.readFile(approvedFile, 'utf8')
+        results['aiWriteFile'] = 'created=true content=' + c.trim().slice(0, 20)
+      } catch {
+        results['aiWriteFile'] = 'created=false'
+      }
+    }
     // 文件监视专项测试：真实建目录→挂载→新增文件→验证渲染层收到 FS_CHANGED
     const watchDir = join(tmpdir(), 'st-watch-' + Date.now())
     {

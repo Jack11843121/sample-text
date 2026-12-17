@@ -356,7 +356,8 @@ export interface SampleTextApi {
   agentToolResult(requestId: string, result: string): Promise<void>
   agentCancel(reqId: string): Promise<void>
   agentApprove(approvalId: string, ok: boolean): Promise<void>
-  agentUndo(reqId: string): Promise<string>
+  agentUndo(): Promise<string>
+  hasAgentUndo(): Promise<boolean>
   memoryList(): Promise<MemoryFact[]>
   memoryAdd(text: string): Promise<MemoryFact>
   memoryRemove(id: string): Promise<void>

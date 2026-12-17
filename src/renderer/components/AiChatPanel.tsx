@@ -160,7 +160,7 @@ export function AiChatPanel() {
                 <div className="am-inputrow">
                   <input className="ai-input" placeholder="添加一条记忆，回车保存…" value={memInput}
                     onChange={(e) => setMemInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && memInput.trim()) { void api.memoryAdd(memInput.trim()).then(() => { setMemInput(''); loadToolbox() }) } }} />
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && memInput.trim()) { void api.memoryAdd(memInput.trim()).then(() => { setMemInput(''); loadToolbox() }) } }} />
                 </div>
               </>
             ) : null}
@@ -192,7 +192,7 @@ export function AiChatPanel() {
                 <div className="am-inputrow">
                   <input className="ai-input" placeholder="委派目标，回车执行…" value={delegInput}
                     onChange={(e) => setDelegInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && delegInput.trim()) { void api.enqueueDelegation(delegInput.trim(), auto, delegInterval).then(() => { setDelegInput(''); loadToolbox() }) } }} />
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && delegInput.trim()) { void api.enqueueDelegation(delegInput.trim(), auto, delegInterval).then(() => { setDelegInput(''); loadToolbox() }) } }} />
                   <input className="ai-input" style={{ width: 90, flex: 'none', marginLeft: 6 }} type="number" min={0} placeholder="每N分" title="每 N 分钟重复(0=只跑一次)" value={delegInterval || ''} onChange={(e) => setDelegInterval(parseInt(e.target.value, 10) || 0)} />
                 </div>
               </>
@@ -265,9 +265,17 @@ export function AiChatPanel() {
               className="ai-chat-input"
               placeholder="输入问题，Enter 发送，Shift+Enter 换行"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              rows={1}
+              onChange={(e) => {
+                setInput(e.target.value)
+                // 输入框自适应高度（最高 6 行）
+                const el = e.target
+                el.style.height = 'auto'
+                el.style.height = Math.min(el.scrollHeight, 132) + 'px'
+              }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                // 中文输入法组合中（isComposing）的 Enter 用于确认候选词，不应发送
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   send()
                 }

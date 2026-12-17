@@ -23,7 +23,7 @@ import { getPackageRoots, scanResources, listPackages, fetchChannel, installPack
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
 import { readWorkspace, writeWorkspace } from './services/workspace'
 import { startChat, cancelChat, complete } from './services/ai'
-import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/agent'
+import { startAgent, cancelAgent, resolveApproval, undoAgent, hasAgentUndo } from './services/agent'
 import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/memory'
 import { loadChatHistory, saveChatHistory } from './services/history'
 import { listAgentTasks, replaceAgentTasks } from './services/tasks'
@@ -191,7 +191,8 @@ export function registerIpc(window: BrowserWindow): void {
   handle('agent.approve', (payload: { approvalId: string; ok: boolean }) => {
     resolveApproval(payload.approvalId, payload.ok)
   })
-  handle('agent.undo', (reqId: string) => undoAgent(reqId))
+  handle('agent.undo', () => undoAgent())
+  handle('agent.hasUndo', () => hasAgentUndo())
   handle('memory.list', () => listMemoryFacts())
   handle('memory.add', (text: string) => addMemoryFact(text))
   handle('memory.remove', (id: string) => removeMemoryFact(id))

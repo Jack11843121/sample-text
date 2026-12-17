@@ -125,27 +125,30 @@ function truncate(s: string, n: number): string {
 }
 
 interface UndoEntry { kind: 'edit' | 'create' | 'delete'; path: string; before?: string }
-const undoStacks = new Map<string, UndoEntry[]>()
-function pushUndo(reqId: string, e: UndoEntry): void {
-  const s = undoStacks.get(reqId) ?? []
-  s.push(e)
-  undoStacks.set(reqId, s)
+// 全局撤销栈：跨多次 Agent 对话，按改动顺序记录，支持逐步回退（类似 Ctrl+Z）
+const undoStack: UndoEntry[] = []
+function pushUndo(e: UndoEntry): void {
+  undoStack.push(e)
+  if (undoStack.length > 500) undoStack.shift() // 兜底上限，防止无限增长
 }
 
-export async function undoAgent(reqId: string): Promise<string> {
-  const stack = undoStacks.get(reqId)
-  if (!stack || stack.length === 0) return '（没有可撤销的改动）'
-  const reversed = [...stack].reverse()
-  let n = 0
-  for (const e of reversed) {
-    try {
-      if (e.kind === 'edit' && e.before !== undefined) { await writeFile(e.path, e.before); n++ }
-      else if (e.kind === 'create') { await deletePath(e.path); n++ }
-      else if (e.kind === 'delete' && e.before !== undefined) { await writeFile(e.path, e.before); n++ }
-    } catch { /* ignore */ }
+export function hasAgentUndo(): boolean {
+  return undoStack.length > 0
+}
+
+/** 撤销最近一次 Agent 对文件的改动（一次一步，跨会话可连续撤销） */
+export async function undoAgent(): Promise<string> {
+  const e = undoStack.pop()
+  if (!e) return '（没有可撤销的改动）'
+  try {
+    if (e.kind === 'edit' && e.before !== undefined) await writeFile(e.path, e.before)
+    else if (e.kind === 'create') await deletePath(e.path)
+    else if (e.kind === 'delete' && e.before !== undefined) await writeFile(e.path, e.before)
+    else return '（该改动无法撤销）'
+  } catch {
+    return '（撤销失败）'
   }
-  undoStacks.delete(reqId)
-  return '已撤销 ' + n + ' 处改动'
+  return '已撤销 1 处改动'
 }
 
 async function executeTool(reqId: string, name: string, args: Record<string, unknown>): Promise<string> {
@@ -178,14 +181,14 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const nu = String(args.newText ?? '')
       const cur = await readFile(p)
       if (!cur.content.includes(old)) return '（错误：文件中找不到要替换的原文，请先用 read_file 确认）'
-      pushUndo(reqId, { kind: 'edit', path: p, before: cur.content })
+      pushUndo({ kind: 'edit', path: p, before: cur.content })
       await writeFile(p, cur.content.split(old).join(nu))
       return '（已修改 ' + p + '）'
     }
     if (name === 'create_file') {
       const p = String(args.path ?? '')
       if (await existsOk(p)) return '（错误：文件已存在，拒绝覆盖；请用 edit_file 修改）'
-      pushUndo(reqId, { kind: 'create', path: p })
+      pushUndo({ kind: 'create', path: p })
       await writeFile(p, String(args.content ?? ''))
       return '（已新建 ' + p + '）'
     }
@@ -193,7 +196,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const p = String(args.path ?? '')
       const cur = await readFile(p).catch(() => null)
       if (!cur) return '（文件不存在）'
-      pushUndo(reqId, { kind: 'delete', path: p, before: cur.content })
+      pushUndo({ kind: 'delete', path: p, before: cur.content })
       await deletePath(p)
       return '（已删除 ' + p + '）'
     }
@@ -270,7 +273,6 @@ export function startAgent(
 ): void {
   void (async () => {
     try {
-      undoStacks.delete(reqId)
       const cfg = await getAiConfig()
       if (!isAiConfigured(cfg)) throw new Error('未配置 AI：请在设置里填写 apiKey')
       if (cfg.provider === 'ollama') throw new Error('Agent 需要支持 function-calling 的模型（如 DeepSeek / 千问）。请先在设置里切换为云端模型。')

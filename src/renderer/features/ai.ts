@@ -87,10 +87,10 @@ export function getPendingImage(): string | null {
   return pendingImageDataUrl
 }
 export async function doAgentUndo(): Promise<void> {
-  if (!lastAgentReqId) return
-  const msg = await api.agentUndo(lastAgentReqId).catch((e) => '撤销失败：' + String((e as Error)?.message ?? e))
+  const msg = await api.agentUndo().catch((e) => '撤销失败：' + String((e as Error)?.message ?? e))
   store.notify(msg, 5000)
-  agentUndoable = false
+  // 撤销后刷新「↩ 撤销改动」按钮：还有剩余改动则可继续撤销
+  agentUndoable = await api.hasAgentUndo().catch(() => false)
   notifyChat()
 }
 export function clearChat(): void {

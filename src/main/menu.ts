@@ -157,6 +157,7 @@ export function buildMenu(_win: BrowserWindow): Menu {
       label: 'Tools',
       submenu: [
         cmd('🤖 AI 助手（聊天 / Agent）', 'show_ai_chat', 'CmdOrCtrl+Alt+L'),
+        cmd('🧰 Agent 工具箱（记忆 / 任务 / 委派 / 同步）', 'show_agent_manager'),
         cmd('AI 处理选中文本…', 'ai_inline', 'CmdOrCtrl+Alt+E'),
         { type: 'separator' },
         cmd('Command Palette…', 'show_command_palette', 'CmdOrCtrl+Shift+P'),

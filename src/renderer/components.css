@@ -923,3 +923,14 @@
 .welcome-logo { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
 .welcome-sub { color: var(--fg-dim); font-size: 13px; }
 .welcome-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+/* ---- Agent 工具箱（记忆/任务/委派/同步 独立面板） ---- */
+.am-panel { width: 560px; max-width: 92vw; }
+.am-tabs { display: flex; gap: 4px; padding: 0 14px 8px; border-bottom: 1px solid var(--border); }
+.am-tab {
+  border: none; background: transparent; color: var(--fg-dim); font-size: 13px;
+  padding: 6px 12px; cursor: pointer; border-radius: 6px; font-family: inherit;
+}
+.am-tab.active { background: var(--bg-input); color: var(--fg); font-weight: 600; }
+.am-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; }
+.am-inputrow { display: flex; margin-top: 4px; }

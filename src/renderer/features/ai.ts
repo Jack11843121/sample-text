@@ -610,6 +610,8 @@ export function registerAiCompletion(): void {
 // ---------------------------------------------------------------------------
 registerCommand('show_ai_chat', () => store.toggleAiChat())
 registerCommandMeta({ command: 'show_ai_chat', title: 'AI 助手（聊天）', category: 'AI' })
+registerCommand('show_agent_manager', () => store.setAgentManagerOpen(true))
+registerCommandMeta({ command: 'show_agent_manager', title: 'Agent 工具箱（记忆/任务/委派/同步）', category: 'AI' })
 registerCommand('ai_inline', () => openAiInline())
 registerCommandMeta({ command: 'ai_inline', title: 'AI 处理选中文本…', category: 'AI' })
 for (const [key, p] of Object.entries(PROMPTS)) {

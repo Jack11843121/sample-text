@@ -68,6 +68,7 @@ export interface UiState {
   statusMessage: string | null
   treeVersion: number
   aiChatOpen: boolean
+  agentManagerOpen: boolean
   outlineVisible: boolean
   settingsOpen: boolean
   markdownPreview: boolean
@@ -183,6 +184,7 @@ export class AppStore {
         statusMessage: null,
         treeVersion: 0,
         aiChatOpen: false,
+        agentManagerOpen: false,
         outlineVisible: false,
         settingsOpen: false,
         markdownPreview: false
@@ -522,6 +524,14 @@ export class AppStore {
   }
   toggleAiChat(): void {
     this.state.ui = { ...this.state.ui, aiChatOpen: !this.state.ui.aiChatOpen }
+    this.emit()
+  }
+  setAgentManagerOpen(open: boolean): void {
+    this.state.ui = { ...this.state.ui, agentManagerOpen: open }
+    this.emit()
+  }
+  toggleAgentManager(): void {
+    this.state.ui = { ...this.state.ui, agentManagerOpen: !this.state.ui.agentManagerOpen }
     this.emit()
   }
   toggleOutline(): void {

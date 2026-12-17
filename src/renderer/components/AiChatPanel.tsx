@@ -252,6 +252,9 @@ export function AiChatPanel() {
                     {m.role === 'assistant' && m.content ? (
                       <div className="ai-md" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.content) }} />
                     ) : m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
+                    {m.error && m.content && /apiKey|未配置|配置/.test(m.content) ? (
+                      <button className="ai-chat-clear ai-auto-on" style={{ marginTop: 8 }} onClick={() => store.setSettingsOpen(true)}>⚙️ 打开设置</button>
+                    ) : null}
                   </div>
                 </div>
               ))

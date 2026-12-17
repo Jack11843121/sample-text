@@ -22,7 +22,7 @@ import { getPackageRoots, scanResources, listPackages, fetchChannel, installPack
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
 import { readWorkspace, writeWorkspace } from './services/workspace'
 import { startChat, cancelChat, complete } from './services/ai'
-import { startAgent, cancelAgent } from './services/agent'
+import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/agent'
 import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs } from '@shared/types'
 import type { FSWatcher } from 'chokidar'
@@ -158,6 +158,10 @@ export function registerIpc(window: BrowserWindow): void {
   handle('agent.cancel', (reqId: string) => {
     cancelAgent(reqId)
   })
+  handle('agent.approve', (payload: { approvalId: string; ok: boolean }) => {
+    resolveApproval(payload.approvalId, payload.ok)
+  })
+  handle('agent.undo', (reqId: string) => undoAgent(reqId))
   handle('ai.complete', async (args: AiCompleteArgs) => {
     const text = await complete(args.prompt, {
       model: args.model,

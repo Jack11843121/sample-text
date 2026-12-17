@@ -1,51 +1,108 @@
 import type { AgentEvent, AiMessage } from '@shared/types'
 import { getAiConfig, isAiConfigured, chatWithTools, type ToolDef } from './ai'
-import { readFile, readDir } from './filesystem'
+import { readFile, writeFile, readDir, deletePath, existsOk } from './filesystem'
 import { findInFiles } from './search'
+import { exec } from 'child_process'
+import { promisify } from 'util'
+
+const execAsync = promisify(exec)
 
 const TOOLS: ToolDef[] = [
   {
     name: 'read_file',
-    description: '读取指定文本文件的内容，返回正文。用于回答「某个文件里写了什么」这类问题。',
-    parameters: {
-      type: 'object',
-      properties: { path: { type: 'string', description: '文件的绝对路径' } },
-      required: ['path']
-    }
+    description: '读取指定文本文件的内容，返回正文。',
+    parameters: { type: 'object', properties: { path: { type: 'string', description: '文件绝对路径' } }, required: ['path'] }
   },
   {
     name: 'list_dir',
-    description: '列出指定目录下的直接子项（文件与子目录名），用于了解目录结构。',
-    parameters: {
-      type: 'object',
-      properties: { path: { type: 'string', description: '目录的绝对路径' } },
-      required: ['path']
-    }
+    description: '列出目录下的直接子项（文件与子目录名）。',
+    parameters: { type: 'object', properties: { path: { type: 'string', description: '目录绝对路径' } }, required: ['path'] }
   },
   {
     name: 'search_files',
-    description: '在指定目录（含子目录）里按关键词搜索，返回匹配的文件路径、行号与行内容。',
+    description: '在目录（含子目录）里按关键词搜索，返回匹配的文件路径、行号与行内容。',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string', description: '关键词' }, path: { type: 'string', description: '目录绝对路径' } },
+      required: ['query', 'path']
+    }
+  },
+  {
+    name: 'edit_file',
+    description: '把文件里的一段原文替换为新文本（精确字符串替换）。执行前必须先用 read_file 确认原文准确。',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: '要搜索的关键词' },
-        path: { type: 'string', description: '要搜索的目录绝对路径' }
+        path: { type: 'string', description: '文件绝对路径' },
+        oldText: { type: 'string', description: '要替换的原文（必须与文件内容完全一致）' },
+        newText: { type: 'string', description: '替换后的新文本' }
       },
-      required: ['query', 'path']
+      required: ['path', 'oldText', 'newText']
+    }
+  },
+  {
+    name: 'create_file',
+    description: '新建一个文件，写入内容（若文件已存在则拒绝，避免覆盖）。',
+    parameters: {
+      type: 'object',
+      properties: { path: { type: 'string', description: '新文件绝对路径' }, content: { type: 'string', description: '文件内容' } },
+      required: ['path', 'content']
+    }
+  },
+  {
+    name: 'delete_file',
+    description: '删除一个文件（可撤销）。',
+    parameters: { type: 'object', properties: { path: { type: 'string', description: '文件绝对路径' } }, required: ['path'] }
+  },
+  {
+    name: 'run_command',
+    description: '在 shell 里执行一条命令，返回 stdout/stderr（最多 30 秒、输出截断）。',
+    parameters: {
+      type: 'object',
+      properties: { command: { type: 'string', description: '要执行的命令' }, cwd: { type: 'string', description: '工作目录（可选）' } },
+      required: ['command']
     }
   }
 ]
 
+const DANGEROUS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file', 'run_command'])
+
 const SYSTEM_PROMPT =
-  '你是「智能文本」里的个人文本/代码助手，能回答用户关于其本地文件与项目的问题。\n' +
-  '当问题需要查看文件时，请主动调用工具（read_file / list_dir / search_files），拿到结果后再作答。\n' +
-  '规则：只依据工具返回的真实内容回答，不要臆造文件内容；回答用中文、简洁准确。'
+  '你是「智能文本」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（危险操作会先请用户确认）。\n' +
+  '规则：\n' +
+  '1. 修改文件前务必先用 read_file 读取确认原文；编辑用 edit_file 并保证 oldText 与文件内容完全一致。\n' +
+  '2. 只依据工具返回的真实内容，不要臆造。\n' +
+  '3. 回答用中文、简洁准确。'
 
 function truncate(s: string, n: number): string {
   return s.length > n ? s.slice(0, n) + '\n…(已截断)' : s
 }
 
-async function executeTool(name: string, args: Record<string, unknown>): Promise<string> {
+interface UndoEntry { kind: 'edit' | 'create' | 'delete'; path: string; before?: string }
+const undoStacks = new Map<string, UndoEntry[]>()
+function pushUndo(reqId: string, e: UndoEntry): void {
+  const s = undoStacks.get(reqId) ?? []
+  s.push(e)
+  undoStacks.set(reqId, s)
+}
+
+export async function undoAgent(reqId: string): Promise<string> {
+  const stack = undoStacks.get(reqId)
+  if (!stack || stack.length === 0) return '（没有可撤销的改动）'
+  const reversed = [...stack].reverse()
+  let n = 0
+  for (const e of reversed) {
+    try {
+      if (e.kind === 'edit' && e.before !== undefined) { await writeFile(e.path, e.before); n++ }
+      else if (e.kind === 'create') { await deletePath(e.path); n++ }
+      else if (e.kind === 'delete' && e.before !== undefined) { await writeFile(e.path, e.before); n++ }
+    } catch { /* ignore */ }
+  }
+  undoStacks.delete(reqId)
+  return '已撤销 ' + n + ' 处改动'
+}
+
+async function executeTool(reqId: string, name: string, args: Record<string, unknown>): Promise<string> {
   try {
     if (name === 'read_file') {
       const r = await readFile(String(args.path ?? ''))
@@ -61,14 +118,67 @@ async function executeTool(name: string, args: Record<string, unknown>): Promise
       if (hits.length === 0) return '（无匹配）'
       return hits.slice(0, 30).map((h) => `${h.path}:${h.line}: ${h.text.trim()}`).join('\n')
     }
+    if (name === 'edit_file') {
+      const p = String(args.path ?? '')
+      const old = String(args.oldText ?? '')
+      const nu = String(args.newText ?? '')
+      const cur = await readFile(p)
+      if (!cur.content.includes(old)) return '（错误：文件中找不到要替换的原文，请先用 read_file 确认）'
+      pushUndo(reqId, { kind: 'edit', path: p, before: cur.content })
+      await writeFile(p, cur.content.split(old).join(nu))
+      return '（已修改 ' + p + '）'
+    }
+    if (name === 'create_file') {
+      const p = String(args.path ?? '')
+      if (await existsOk(p)) return '（错误：文件已存在，拒绝覆盖；请用 edit_file 修改）'
+      pushUndo(reqId, { kind: 'create', path: p })
+      await writeFile(p, String(args.content ?? ''))
+      return '（已新建 ' + p + '）'
+    }
+    if (name === 'delete_file') {
+      const p = String(args.path ?? '')
+      const cur = await readFile(p).catch(() => null)
+      if (!cur) return '（文件不存在）'
+      pushUndo(reqId, { kind: 'delete', path: p, before: cur.content })
+      await deletePath(p)
+      return '（已删除 ' + p + '）'
+    }
+    if (name === 'run_command') {
+      const cmd = String(args.command ?? '')
+      const cwd = String(args.cwd ?? '')
+      const r = await execAsync(cmd, { cwd: cwd || process.cwd(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
+      const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
+      return out.trim() ? truncate(out, 6000) : '（命令执行完毕，无输出）'
+    }
     return '（未知工具：' + name + '）'
   } catch (e) {
     return '（工具执行失败：' + String((e as Error).message) + '）'
   }
 }
 
-const pending = new Set<string>()
+function prepareTool(name: string, args: Record<string, unknown>): { title: string; detail: string } {
+  if (name === 'edit_file') return { title: '修改文件', detail: '文件：' + String(args.path ?? '') + '\n\n--- 替换前 ---\n' + String(args.oldText ?? '') + '\n\n+++ 替换为 +++\n' + String(args.newText ?? '') }
+  if (name === 'create_file') return { title: '新建文件', detail: '文件：' + String(args.path ?? '') + '\n\n' + String(args.content ?? '') }
+  if (name === 'delete_file') return { title: '删除文件', detail: '文件：' + String(args.path ?? '') }
+  if (name === 'run_command') return { title: '执行命令', detail: String(args.command ?? '') + (args.cwd ? '\n\n工作目录：' + String(args.cwd) : '') }
+  return { title: name, detail: JSON.stringify(args) }
+}
 
+// 审批等待器
+interface Waiting { resolve: (ok: boolean) => void }
+const waiters = new Map<string, Waiting>()
+let apSeq = 0
+function makeApproval(): { id: string; promise: Promise<boolean> } {
+  const id = 'ap-' + ++apSeq
+  const promise = new Promise<boolean>((resolve) => waiters.set(id, { resolve }))
+  return { id, promise }
+}
+export function resolveApproval(id: string, ok: boolean): void {
+  const w = waiters.get(id)
+  if (w) { waiters.delete(id); w.resolve(ok) }
+}
+
+const pending = new Set<string>()
 export function cancelAgent(reqId: string): void {
   pending.add(reqId)
 }
@@ -82,9 +192,10 @@ export function startAgent(
 ): void {
   void (async () => {
     try {
+      undoStacks.delete(reqId)
       const cfg = await getAiConfig()
       if (!isAiConfigured(cfg)) throw new Error('未配置 AI：请在设置里填写 apiKey')
-      if (cfg.provider === 'ollama') throw new Error('Agent 需要支持 function-calling 的模型（如 DeepSeek / 千问）。Ollama 本地小模型暂不支持，请先切换为云端模型。')
+      if (cfg.provider === 'ollama') throw new Error('Agent 需要支持 function-calling 的模型（如 DeepSeek / 千问）。请先在设置里切换为云端模型。')
 
       interface WireMessage {
         role: string
@@ -97,11 +208,8 @@ export function startAgent(
         ...messages.map((m) => ({ role: m.role, content: m.content }))
       ]
 
-      for (let step = 0; step < 6; step++) {
-        if (pending.has(reqId)) {
-          onError('已停止')
-          return
-        }
+      for (let step = 0; step < 10; step++) {
+        if (pending.has(reqId)) { onError('已停止'); return }
         const r = await chatWithTools(cfg, conv as unknown[], TOOLS)
 
         if (r.toolCalls.length > 0) {
@@ -113,12 +221,20 @@ export function startAgent(
           for (const t of r.toolCalls) {
             onEvent({ type: 'tool_call', name: t.name, args: t.arguments })
             let parsed: Record<string, unknown> = {}
-            try {
-              parsed = JSON.parse(t.arguments) as Record<string, unknown>
-            } catch {
-              /* keep {} */
+            try { parsed = JSON.parse(t.arguments) as Record<string, unknown> } catch { /* keep {} */ }
+
+            let result: string
+            if (DANGEROUS.has(t.name)) {
+              const info = prepareTool(t.name, parsed)
+              const ap = makeApproval()
+              onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })
+              const ok = await ap.promise
+              if (pending.has(reqId)) { onError('已停止'); return }
+              if (!ok) result = '（用户拒绝执行 ' + t.name + '）'
+              else result = await executeTool(reqId, t.name, parsed)
+            } else {
+              result = await executeTool(reqId, t.name, parsed)
             }
-            const result = await executeTool(t.name, parsed)
             onEvent({ type: 'tool_result', name: t.name, result: truncate(result, 4000) })
             conv.push({ role: 'tool', tool_call_id: t.id, content: result })
           }

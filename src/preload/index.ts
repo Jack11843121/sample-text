@@ -76,6 +76,8 @@ const api: SampleTextApi = {
   aiComplete: (args: AiCompleteArgs) => invoke<AiCompleteResult>('ai.complete', args),
   agentChat: (reqId: string, messages: AiMessage[]) => invoke<void>('agent.chat', { reqId, messages }),
   agentCancel: (reqId: string) => invoke<void>('agent.cancel', reqId),
+  agentApprove: (approvalId: string, ok: boolean) => invoke<void>('agent.approve', { approvalId, ok }),
+  agentUndo: (reqId: string) => invoke<string>('agent.undo', reqId),
   resolveMarkdownImages: (html: string, filePath: string) =>
     invoke<MarkdownImagesResult>('markdown.images', html, filePath),
   watchProjectPaths: (paths: string[]) => invoke<void>('project.watch', paths),

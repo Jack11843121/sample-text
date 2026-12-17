@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
-import { clearChat, getChatMessages, getChatMode, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
+import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
+
+const api = window.sampleText
 
 let tick = 0
 function useChat(): number {
@@ -23,6 +25,7 @@ export function AiChatPanel() {
   const messages = getChatMessages()
   const busy = isChatBusy()
   const mode = getChatMode()
+  const undoable = isAgentUndoable()
 
   useMemo(() => {
     // 自动滚动到底部
@@ -45,6 +48,7 @@ export function AiChatPanel() {
       <div className="ai-chat-head">
         <span className="ai-chat-title">🤖 AI 助手</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+          {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}
           <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>
             {mode === 'agent' ? '🤖 Agent' : '💬 聊天'}
           </button>
@@ -66,12 +70,27 @@ export function AiChatPanel() {
               <div className="ai-msg-text">
               {m.tools && m.tools.length > 0 ? (
                 <div className="ai-tools">
-                  {m.tools.map((tool, i) => (
-                    <details key={i} className="ai-tool" open={tool.result === undefined}>
-                      <summary>🔧 {tool.name}{tool.args ? <span className="ai-tool-args"> {tool.args}</span> : null}</summary>
-                      {tool.result !== undefined ? <pre className="ai-tool-result">{tool.result}</pre> : <span className="ai-thinking-hint">执行中…</span>}
-                    </details>
-                  ))}
+                  {m.tools.map((tool, i) => {
+                    const pending = tool.state === 'pending'
+                    return (
+                      <div key={i} className="ai-tool">
+                        <div className="ai-tool-head">🔧 {tool.name}{!pending && tool.args ? <span className="ai-tool-args"> {tool.args}</span> : null}{pending ? <span className="ai-tool-await">待确认</span> : null}</div>
+                        {pending ? (
+                          <>
+                            <pre className="ai-tool-result">{tool.detail}</pre>
+                            <div className="ai-tool-actions">
+                              <button className="ai-apply" onClick={() => void api.agentApprove(tool.approvalId ?? '', true)}>允许</button>
+                              <button className="ai-copy" onClick={() => void api.agentApprove(tool.approvalId ?? '', false)}>拒绝</button>
+                            </div>
+                          </>
+                        ) : tool.result !== undefined ? (
+                          <pre className="ai-tool-result">{tool.result}</pre>
+                        ) : (
+                          <span className="ai-thinking-hint">执行中…</span>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               ) : null}
               {m.busy && m.reasoning ? <div className="ai-reasoning">{m.reasoning}</div> : null}

@@ -13,6 +13,9 @@ export interface ToolStep {
   name: string
   args?: string
   result?: string
+  approvalId?: string
+  detail?: string
+  state?: 'pending' | 'approved' | 'rejected'
 }
 
 export interface ChatMsg {
@@ -28,6 +31,9 @@ let chatMessages: ChatMsg[] = []
 let chatBusy = false
 let msgSeq = 0
 let chatMode: 'chat' | 'agent' = 'agent'
+let lastAgentReqId = ''
+let agentUndoable = false
+const WRITE_TOOLS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file'])
 const chatListeners = new Set<() => void>()
 function notifyChat(): void {
   for (const l of chatListeners) l()
@@ -49,6 +55,16 @@ export function getChatMode(): 'chat' | 'agent' {
 }
 export function setChatMode(m: 'chat' | 'agent'): void {
   chatMode = m
+  notifyChat()
+}
+export function isAgentUndoable(): boolean {
+  return agentUndoable
+}
+export async function doAgentUndo(): Promise<void> {
+  if (!lastAgentReqId) return
+  const msg = await api.agentUndo(lastAgentReqId).catch((e) => '撤销失败：' + String((e as Error)?.message ?? e))
+  store.notify(msg, 5000)
+  agentUndoable = false
   notifyChat()
 }
 export function clearChat(): void {
@@ -432,6 +448,8 @@ export function sendAgentChat(text: string): void {
   }
 
   const reqId = 'agent-' + ++msgSeq + '-' + Date.now()
+  lastAgentReqId = reqId
+  agentUndoable = false
   let finished = false
   const offStream = api.on(IPC.AGENT_STREAM, (p) => {
     const e = p as AgentEvent
@@ -439,10 +457,20 @@ export function sendAgentChat(text: string): void {
     if (e.type === 'tool_call') {
       chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, tools: [...(m.tools ?? []), { name: e.name ?? '', args: e.args }] } : m))
       notifyChat()
-    } else if (e.type === 'tool_result') {
+    } else if (e.type === 'approval') {
       chatMessages = chatMessages.map((m) => {
         if (m.id !== asstMsg.id) return m
-        const tools = (m.tools ?? []).map((tm) => (tm.name === e.name && !tm.result ? { ...tm, result: e.result } : tm))
+        const tools = [...(m.tools ?? [])]
+        const last = tools[tools.length - 1]
+        if (last) tools[tools.length - 1] = { ...last, approvalId: e.approvalId, detail: e.detail, args: e.args ?? last.args, state: 'pending' }
+        return { ...m, tools }
+      })
+      notifyChat()
+    } else if (e.type === 'tool_result') {
+      if (WRITE_TOOLS.has(e.name ?? '')) agentUndoable = true
+      chatMessages = chatMessages.map((m) => {
+        if (m.id !== asstMsg.id) return m
+        const tools = (m.tools ?? []).map((tm) => (tm.name === e.name && !tm.result ? { ...tm, result: e.result, state: undefined } : tm))
         return { ...m, tools }
       })
       notifyChat()

@@ -201,6 +201,32 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         await new Promise(r=>setTimeout(r,300))
         return 'open='+!!document.querySelector('.ai-chat')
       })()`)
+    // AI 面板端到端：真实输入框打字 → 点发送 → agent 调工具 → 面板渲染工具卡片
+    try {
+      const home = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')
+      const raw = readFileSync(home, 'utf8')
+      if (JSON.parse(raw)?.ai?.apiKey) {
+        const d = join(app.getPath('userData'), 'sample-text')
+        mkdirSync(d, { recursive: true })
+        writeFileSync(join(d, 'settings.json'), raw)
+      }
+    } catch { /* 无真 key 则跳过 */ }
+    await ck('aiChatE2E', `(async()=>{
+      const ta = document.querySelector('.ai-chat-input')
+      if (!ta) return 'no-input'
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
+      setter.call(ta, '用 list_dir 工具列出 /tmp 目录有哪些内容，用一句话总结')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise(r=>setTimeout(r,250))
+      const sendBtn = document.querySelector('.ai-chat-send')
+      if (!sendBtn) return 'no-send'
+      sendBtn.click()
+      await new Promise(r=>setTimeout(r,25000))
+      const toolCards = document.querySelectorAll('.ai-tool').length
+      const msgs = document.querySelectorAll('.ai-msg').length
+      const last = document.querySelectorAll('.ai-msg-text')[document.querySelectorAll('.ai-msg-text').length-1]
+      return 'toolCards='+toolCards+' msgs='+msgs+' last='+(last?('('+last.textContent.slice(0,40).replace(/\\s+/g,' ')+')'):'')
+    })()`)
     // 文件监视专项测试：真实建目录→挂载→新增文件→验证渲染层收到 FS_CHANGED
     const watchDir = join(tmpdir(), 'st-watch-' + Date.now())
     {

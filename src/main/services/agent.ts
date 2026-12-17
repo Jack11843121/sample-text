@@ -267,7 +267,7 @@ export function startAgent(
 
       interface WireMessage {
         role: string
-        content: string | null
+        content: string | unknown[] | null
         tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[]
         tool_call_id?: string
       }

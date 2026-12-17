@@ -35,6 +35,7 @@ let chatMode: 'chat' | 'agent' = 'agent'
 let lastAgentReqId = ''
 let agentUndoable = false
 let agentAutoApprove = false
+let pendingImageDataUrl: string | null = null
 const WRITE_TOOLS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file'])
 const chatListeners = new Set<() => void>()
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -76,6 +77,13 @@ export function isAgentAutoApprove(): boolean {
 export function setAgentAutoApprove(v: boolean): void {
   agentAutoApprove = v
   notifyChat()
+}
+export function setPendingImage(url: string | null): void {
+  pendingImageDataUrl = url
+  notifyChat()
+}
+export function getPendingImage(): string | null {
+  return pendingImageDataUrl
 }
 export async function doAgentUndo(): Promise<void> {
   if (!lastAgentReqId) return
@@ -437,12 +445,19 @@ export function sendChat(text: string): void {
     }
   }
   const sys = '你是运行在本地编辑器里的 AI 文本/代码助手，回答简洁、准确、有条理。' + ctx
+  const img = pendingImageDataUrl
+  if (img) pendingImageDataUrl = null // 图片只跟随本条消息
   streamChat(
     [
       { role: 'system', content: sys },
       ...chatMessages
         .filter((m) => !m.busy && m.content && !m.error)
-        .map((m) => ({ role: m.role, content: m.content }))
+        .map((m) => {
+          if (m.id === userMsg.id && img) {
+            return { role: m.role, content: [{ type: 'text', text: m.content }, { type: 'image_url', image_url: { url: img } }] }
+          }
+          return { role: m.role, content: m.content }
+        })
     ],
     (full) => {
       chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: full } : m))

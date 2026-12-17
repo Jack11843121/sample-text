@@ -11,6 +11,7 @@ import {
   makeDirectory,
   renamePath,
   watchPaths,
+  readImageDataUrl,
   type FsChangeEvent
 } from './services/filesystem'
 import { readUserSettings, writeUserSettings, getUserSettingsPath, getUserKeymapPath } from './services/settings-store'
@@ -68,6 +69,7 @@ export function registerIpc(window: BrowserWindow): void {
   handle('fs.delete', (path: string) => deletePath(path))
   handle('fs.mkdir', (path: string) => makeDirectory(path))
   handle('fs.rename', (oldPath: string, newPath: string) => renamePath(oldPath, newPath))
+  handle('fs.readImageDataUrl', (p: string) => readImageDataUrl(p))
 
   // ---- 右键菜单 ----
   handle('menu.context', (entries: { id: string; label: string; danger?: boolean }[]) => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
-import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, subscribeChat } from '../features/ai'
+import { clearChat, doAgentUndo, getChatMessages, getChatMode, getPendingImage, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, setPendingImage, subscribeChat } from '../features/ai'
 import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
 
 const api = window.sampleText
@@ -37,6 +37,7 @@ export function AiChatPanel() {
   const mode = getChatMode()
   const undoable = isAgentUndoable()
   const auto = isAgentAutoApprove()
+  const img = getPendingImage()
 
   useMemo(() => {
     // 自动滚动到底部
@@ -234,6 +235,12 @@ export function AiChatPanel() {
         )}
       </div>
       <div className="ai-chat-inputrow">
+        <button className={img ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="附加图片（多模态，需视觉模型）" onClick={() => {
+          void api.openDialog().then((r) => {
+            if (r.canceled || !r.paths?.length) return
+            void api.readImageDataUrl(r.paths[0]).then(({ dataUrl }) => { if (dataUrl) setPendingImage(dataUrl) })
+          }).catch(() => {})
+        }}>🖼{img ? '✓' : ''}</button>
         <textarea
           className="ai-chat-input"
           placeholder="输入问题，Enter 发送，Shift+Enter 换行"

@@ -1,5 +1,5 @@
 import { promises as fs } from 'fs'
-import { join, basename } from 'path'
+import { join, basename, extname } from 'path'
 import { watch as chokidarWatch, type FSWatcher } from 'chokidar'
 import type {
   Eol,
@@ -64,6 +64,15 @@ export async function readFile(path: string): Promise<ReadFileResult> {
     mtime: stat.mtimeMs,
     size: stat.size
   }
+}
+
+const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }
+
+/** 读取图片为 data URL（多模态给视觉模型） */
+export async function readImageDataUrl(path: string): Promise<{ dataUrl: string }> {
+  const buf = await fs.readFile(path)
+  const mime = IMAGE_MIME[extname(path).slice(1).toLowerCase()] ?? 'image/png'
+  return { dataUrl: 'data:' + mime + ';base64,' + buf.toString('base64') }
 }
 
 export async function writeFile(path: string, content: string, opts: { encoding?: Encoding; eol?: Eol } = {}): Promise<void> {

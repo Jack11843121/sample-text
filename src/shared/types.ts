@@ -87,10 +87,10 @@ export interface WorkspaceState {
   activeFile: string | null
 }
 
-/** AI 会话消息 */
+/** AI 会话消息（content 可为纯文本，或多模态内容数组） */
 export interface AiMessage {
   role: 'system' | 'user' | 'assistant'
-  content: string
+  content: string | unknown[]
 }
 
 /** Agent 流式事件（工具调用/结果/增量文本/审批申请） */
@@ -309,6 +309,7 @@ export interface SampleTextApi {
   deletePath(path: string): Promise<void>
   makeDirectory(path: string): Promise<void>
   renamePath(oldPath: string, newPath: string): Promise<void>
+  readImageDataUrl(path: string): Promise<{ dataUrl: string }>
   showContextMenu(entries: ContextMenuEntry[]): Promise<string | null>
 
   // 项目

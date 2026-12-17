@@ -48,6 +48,16 @@ export function AiChatPanel() {
     return undefined
   }, [messages])
 
+  // 所有 hooks 必须在早退（return null）之前，否则 aiChatOpen 切换会破坏 hook 顺序
+  useEffect(() => {
+    if (showDeleg) void api.listDelegations().then(setDelegs).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showDeleg, messages])
+  useEffect(() => {
+    if (showTasks) void api.listAgentTasks().then(setTasks).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTasks, messages])
+
   if (!state.ui.aiChatOpen) return null
 
   function send(): void {
@@ -79,12 +89,8 @@ export function AiChatPanel() {
   function toggleDeleg(): void {
     const next = !showDeleg
     setShowDeleg(next)
-    if (next) loadDelegs()
+    if (next) void api.listDelegations().then(setDelegs).catch(() => {})
   }
-  useEffect(() => {
-    if (showDeleg) loadDelegs()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showDeleg, messages])
 
   async function doSyncExport(): Promise<void> {
     const pass = await promptText('设置一个同步密码（用于加密导出，务必记住它）：')
@@ -113,10 +119,6 @@ export function AiChatPanel() {
       store.notify('导入失败（密码错误或数据损坏）：' + String((e as Error)?.message ?? e), 6000)
     }
   }
-  useEffect(() => {
-    if (showTasks) loadTasks()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showTasks, messages])
 
   return (
     <div className="ai-chat">

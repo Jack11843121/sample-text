@@ -188,6 +188,19 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         return 'palette='+!!document.querySelector('.palette')+' input='+!!document.querySelector('.palette-input')
       })()`
     )
+    // AI 助手入口冒烟：先经菜单命令路径(与按钮同路径)验证命令+面板，再验快捷键
+    win.webContents.send(IPC.MENU_COMMAND, { command: 'show_ai_chat' })
+    await new Promise((r) => setTimeout(r, 400))
+    await ck('aiChatPanel', `'open='+!!document.querySelector('.ai-chat')+' title='+(document.querySelector('.ai-chat-title')?.textContent||'')`)
+    // 关闭再经快捷键 Cmd+Alt+L 打开，验证键位
+    win.webContents.send(IPC.MENU_COMMAND, { command: 'show_ai_chat' })
+    await new Promise((r) => setTimeout(r, 200))
+    await ck('aiChatKey', `(async()=>{
+        const meta = window.sampleText.platform==='darwin'
+        window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',altKey:true,metaKey:meta,ctrlKey:!meta,bubbles:true,cancelable:true}))
+        await new Promise(r=>setTimeout(r,300))
+        return 'open='+!!document.querySelector('.ai-chat')
+      })()`)
     // 文件监视专项测试：真实建目录→挂载→新增文件→验证渲染层收到 FS_CHANGED
     const watchDir = join(tmpdir(), 'st-watch-' + Date.now())
     {

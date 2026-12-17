@@ -438,6 +438,17 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     win.webContents.send(IPC.APP_OPEN_FILE, [openTest])
     await new Promise((r) => setTimeout(r, 1500))
     await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length+' editors='+document.querySelectorAll('.monaco-editor').length+' lines='+document.querySelectorAll('.view-lines').length`)
+    // Markdown 预览冒烟：打开 .md → 切预览 → iframe.md-preview 渲染
+    {
+      const mdTest = join(tmpdir(), 'st-md-' + Date.now() + '.md')
+      const fspx = await import('fs/promises')
+      await fspx.writeFile(mdTest, '# 标题\n\n正文 **加粗**')
+      win.webContents.send(IPC.APP_OPEN_FILE, [mdTest])
+      await new Promise((r) => setTimeout(r, 1500))
+      win.webContents.send(IPC.MENU_COMMAND, { command: 'markdown_toggle_preview' })
+      await new Promise((r) => setTimeout(r, 900))
+      await ck('mdPreview', `'preview='+!!document.querySelector('.md-preview')`)
+    }
     // —— 真实 agent 冒烟：本机若已配置 AI key，用「真实 app 代码 + 真实模型」跑一遍 ——
     try {
       const realSettingsPath = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')

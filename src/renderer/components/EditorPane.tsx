@@ -23,7 +23,7 @@ export function EditorPane({ groupId }: { groupId: string }) {
     const el = ref.current
     if (!el) return
     void createEditor(groupId, el, () => store.setActiveGroup(groupId)).then((editor) => {
-      if (editor) attachVimIfEnabled(editor)
+      if (editor) void attachVimIfEnabled(editor)
     })
     return () => {
       disposeEditor(groupId)

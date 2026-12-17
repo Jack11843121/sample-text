@@ -1,5 +1,5 @@
 import type * as monaco from 'monaco-editor'
-import { initVimMode, type VimAdapterInstance } from 'monaco-vim'
+import type { VimAdapterInstance } from 'monaco-vim'
 import { forEachEditor } from '../editor/session'
 import { store } from '../store'
 
@@ -10,6 +10,13 @@ import { store } from '../store'
 
 const instances = new Map<monaco.editor.IStandaloneCodeEditor, VimAdapterInstance>()
 let vimEnabled = false
+
+// 懒加载 monaco-vim：它内部静态 import monaco-editor，若一起打包会把 5MB monaco 拉回主包
+let vimModePromise: Promise<typeof import('monaco-vim')> | null = null
+function loadVimMode(): Promise<typeof import('monaco-vim')> {
+  if (!vimModePromise) vimModePromise = import('monaco-vim')
+  return vimModePromise
+}
 
 function ensureStatusNode(editor: monaco.editor.IStandaloneCodeEditor): HTMLElement {
   let node = editor.getDomNode()?.querySelector<HTMLElement>('.vim-status') ?? null
@@ -22,10 +29,11 @@ function ensureStatusNode(editor: monaco.editor.IStandaloneCodeEditor): HTMLElem
   return node
 }
 
-export function attachVimIfEnabled(editor: monaco.editor.IStandaloneCodeEditor): void {
+export async function attachVimIfEnabled(editor: monaco.editor.IStandaloneCodeEditor): Promise<void> {
   if (!vimEnabled) return
   if (instances.has(editor)) return
   try {
+    const { initVimMode } = await loadVimMode()
     const status = ensureStatusNode(editor)
     const inst = initVimMode(editor, status)
     instances.set(editor, inst)
@@ -50,7 +58,7 @@ function detach(editor: monaco.editor.IStandaloneCodeEditor): void {
 
 export function toggleVim(): void {
   vimEnabled = !vimEnabled
-  forEachEditor((e) => (vimEnabled ? attachVimIfEnabled(e) : detach(e)))
+  forEachEditor((e) => (vimEnabled ? void attachVimIfEnabled(e) : detach(e)))
   store.notify(vimEnabled ? 'Vim 模式已开启' : 'Vim 模式已关闭')
 }
 

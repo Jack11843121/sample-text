@@ -961,3 +961,10 @@
   font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
   color: var(--fg); max-height: 220px; overflow: auto;
 }
+
+/* ---- AI 对话框高度调整手柄 ---- */
+.ai-chat-resizer {
+  position: absolute; top: -5px; left: 0; right: 0; height: 10px;
+  cursor: ns-resize; z-index: 5; background: transparent;
+}
+.ai-chat-resizer:hover, .ai-chat-resizer:active { background: var(--accent); opacity: .35; border-radius: 4px; }

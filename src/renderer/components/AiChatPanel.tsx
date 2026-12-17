@@ -25,6 +25,7 @@ export function AiChatPanel() {
   const state = useAppState()
   useChat()
   const [input, setInput] = useState('')
+  const [panelHeight, setPanelHeight] = useState(320)
   const bodyRef = useRef<HTMLDivElement>(null)
   const stickBottom = useRef(true)
   const [showToolbox, setShowToolbox] = useState(false)
@@ -123,7 +124,26 @@ export function AiChatPanel() {
   ]
 
   return (
-    <div className="ai-chat">
+    <div className="ai-chat" style={{ height: panelHeight }}>
+      <div
+        className="ai-chat-resizer"
+        title="拖动调整高度"
+        onMouseDown={(e) => {
+          e.preventDefault()
+          const startY = e.clientY
+          const startH = panelHeight
+          const onMove = (ev: MouseEvent) => {
+            const dy = startY - ev.clientY
+            setPanelHeight(Math.max(180, Math.min(620, startH + dy)))
+          }
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove)
+            window.removeEventListener('mouseup', onUp)
+          }
+          window.addEventListener('mousemove', onMove)
+          window.addEventListener('mouseup', onUp)
+        }}
+      />
       <div className="ai-chat-head">
         <div style={{ display: 'flex', gap: 6 }}>
           {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}

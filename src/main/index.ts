@@ -86,10 +86,7 @@ if (!gotLock) {
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
     // 启动窗口（预期管理）：带进度条，边准备边推进度，客户能看到「正在准备」而非卡死
-    if (!HEADLESS) {
-      createSplash()
-      setSplashStage('正在启动服务…', 30)
-    }
+    if (!HEADLESS) createSplash()
     mainWindow = createMainWindow()
     if (!HEADLESS) setSplashStage('正在准备界面…', 55)
     registerIpc(mainWindow)
@@ -161,6 +158,9 @@ html,body{height:100%;background:#17181c;font-family:-apple-system,'PingFang SC'
     show: true
   })
   void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+  splashWin.webContents.once('did-finish-load', () => {
+    setSplashStage('正在启动服务…', 30)
+  })
   splashWin.on('closed', () => {
     splashWin = null
   })
@@ -206,7 +206,12 @@ function createMainWindow(): BrowserWindow {
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
     destroySplash()
-    if (!HEADLESS) win.show()
+    if (!HEADLESS) {
+      win.show()
+      win.focus()
+      win.moveTop()
+      if (process.platform === 'darwin') app.focus({ steal: true })
+    }
   })
   win.webContents.once('did-finish-load', () => {
     logStage('did-finish-load')

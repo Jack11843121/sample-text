@@ -884,3 +884,16 @@
   font-family: ui-monospace, Menlo, monospace; user-select: text;
 }
 .ai-tool-actions { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); }
+
+/* ---- Agent 长期记忆 ---- */
+.ai-memory { border-bottom: 1px solid var(--border); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ai-memory-head { font-size: 12px; font-weight: 700; color: var(--accent); }
+.ai-memory-list { max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.ai-memory-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 8px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; }
+.ai-memory-text { flex: 1; word-break: break-word; }
+.ai-memory-empty { font-size: 12px; color: var(--fg-dim); }
+.ai-memory-inputrow { display: flex; }
+.ai-memory-inputrow input {
+  flex: 1; background: var(--bg-input); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 5px; padding: 6px 9px; font-size: 12.5px; outline: none; font-family: inherit;
+}

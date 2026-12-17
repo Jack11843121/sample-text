@@ -125,6 +125,13 @@ export interface MarkdownImagesResult {
   resolved: number
 }
 
+/** 长期记忆条目 */
+export interface MemoryFact {
+  id: string
+  text: string
+  createdAt: number
+}
+
 export interface BuildResultMatch {
   file?: string
   line?: number
@@ -322,6 +329,9 @@ export interface SampleTextApi {
   agentCancel(reqId: string): Promise<void>
   agentApprove(approvalId: string, ok: boolean): Promise<void>
   agentUndo(reqId: string): Promise<string>
+  memoryList(): Promise<MemoryFact[]>
+  memoryAdd(text: string): Promise<MemoryFact>
+  memoryRemove(id: string): Promise<void>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
   resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>

@@ -224,6 +224,14 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     })()`)
     await ck('promptConfirmCopyApi', `'confirm='+typeof window.sampleText.confirm+' copyText='+typeof window.sampleText.copyText+' promptApi='+(window.__hasTextPrompt!==undefined)`)
     await ck('agentApi', `'agentChat='+typeof window.sampleText.agentChat+' agentCancel='+typeof window.sampleText.agentCancel`)
+    await ck('memoryCrud', `(async()=>{
+      const f = await window.sampleText.memoryAdd('自检-测试-' + Date.now())
+      const list = await window.sampleText.memoryList()
+      const ok = list.some((x) => x.id === f.id)
+      await window.sampleText.memoryRemove(f.id)
+      const after = await window.sampleText.memoryList()
+      return 'add=' + ok + ' remove=' + !after.some((x) => x.id === f.id)
+    })()`)
     // Markdown 本地图片解析冒烟
     const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
     {

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
+import type { MemoryFact } from '@shared/types'
 
 const api = window.sampleText
 
@@ -21,6 +22,9 @@ export function AiChatPanel() {
   useChat()
   const [input, setInput] = useState('')
   const bodyRef = useRef<HTMLDivElement>(null)
+  const [showMemory, setShowMemory] = useState(false)
+  const [facts, setFacts] = useState<MemoryFact[]>([])
+  const [memInput, setMemInput] = useState('')
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -43,12 +47,22 @@ export function AiChatPanel() {
     setInput('')
   }
 
+  function loadFacts(): void {
+    void api.memoryList().then(setFacts).catch(() => {})
+  }
+  function toggleMemory(): void {
+    const next = !showMemory
+    setShowMemory(next)
+    if (next) loadFacts()
+  }
+
   return (
     <div className="ai-chat">
       <div className="ai-chat-head">
         <span className="ai-chat-title">🤖 AI 助手</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}
+          <button className="ai-chat-clear" onClick={toggleMemory}>🧠 记忆</button>
           <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>
             {mode === 'agent' ? '🤖 Agent' : '💬 聊天'}
           </button>
@@ -56,6 +70,34 @@ export function AiChatPanel() {
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
       </div>
+      {showMemory ? (
+        <div className="ai-memory">
+          <div className="ai-memory-head">🧠 长期记忆（跨会话，agent 会记住你的偏好）</div>
+          <div className="ai-memory-list">
+            {facts.length === 0 ? (
+              <div className="ai-memory-empty">还没有记忆。对话中 agent 会自动用 remember 记下你的偏好/技术栈/约定。</div>
+            ) : facts.map((f) => (
+              <div key={f.id} className="ai-memory-item">
+                <span className="ai-memory-text">{f.text}</span>
+                <button className="ai-close" onClick={() => void api.memoryRemove(f.id).then(loadFacts)}>×</button>
+              </div>
+            ))}
+          </div>
+          <div className="ai-memory-inputrow">
+            <input
+              className="ai-input"
+              placeholder="手动添加一条记忆，回车保存…"
+              value={memInput}
+              onChange={(e) => setMemInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && memInput.trim()) {
+                  void api.memoryAdd(memInput.trim()).then(() => { setMemInput(''); loadFacts() })
+                }
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       <div className="ai-chat-body" ref={bodyRef}>
         {messages.length === 0 ? (
           <div className="ai-chat-empty">

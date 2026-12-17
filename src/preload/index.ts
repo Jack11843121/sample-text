@@ -10,6 +10,7 @@ import type {
   GitState,
   LineDiff,
   MarkdownImagesResult,
+  MemoryFact,
   SampleTextApi,
   OpenDialogResult,
   PackageMeta,
@@ -78,6 +79,9 @@ const api: SampleTextApi = {
   agentCancel: (reqId: string) => invoke<void>('agent.cancel', reqId),
   agentApprove: (approvalId: string, ok: boolean) => invoke<void>('agent.approve', { approvalId, ok }),
   agentUndo: (reqId: string) => invoke<string>('agent.undo', reqId),
+  memoryList: () => invoke<MemoryFact[]>('memory.list'),
+  memoryAdd: (text: string) => invoke<MemoryFact>('memory.add', text),
+  memoryRemove: (id: string) => invoke<void>('memory.remove', id),
   resolveMarkdownImages: (html: string, filePath: string) =>
     invoke<MarkdownImagesResult>('markdown.images', html, filePath),
   watchProjectPaths: (paths: string[]) => invoke<void>('project.watch', paths),

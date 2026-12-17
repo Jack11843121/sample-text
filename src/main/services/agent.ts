@@ -2,6 +2,7 @@ import type { AgentEvent, AiMessage } from '@shared/types'
 import { getAiConfig, isAiConfigured, chatWithTools, type ToolDef } from './ai'
 import { readFile, writeFile, readDir, deletePath, existsOk } from './filesystem'
 import { findInFiles } from './search'
+import { addMemoryFact, searchMemoryFacts } from './memory'
 import { exec } from 'child_process'
 import { promisify } from 'util'
 
@@ -62,17 +63,28 @@ const TOOLS: ToolDef[] = [
       properties: { command: { type: 'string', description: '要执行的命令' }, cwd: { type: 'string', description: '工作目录（可选）' } },
       required: ['command']
     }
+  },
+  {
+    name: 'remember',
+    description: '把一条需要长期记住的事实写入长期记忆（跨会话），如用户偏好、技术栈、项目约定、重要决策。',
+    parameters: { type: 'object', properties: { text: { type: 'string', description: '要记住的事实' } }, required: ['text'] }
+  },
+  {
+    name: 'recall',
+    description: '从长期记忆里检索与关键词相关的事实（跨会话），用于回忆用户偏好或历史决策。',
+    parameters: { type: 'object', properties: { query: { type: 'string', description: '检索关键词' } }, required: ['query'] }
   }
 ]
 
 const DANGEROUS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file', 'run_command'])
 
 const SYSTEM_PROMPT =
-  '你是「智能文本」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（危险操作会先请用户确认）。\n' +
+  '你是「智能文本」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（危险操作会先请用户确认），还拥有跨会话的长期记忆。\n' +
   '规则：\n' +
   '1. 修改文件前务必先用 read_file 读取确认原文；编辑用 edit_file 并保证 oldText 与文件内容完全一致。\n' +
-  '2. 只依据工具返回的真实内容，不要臆造。\n' +
-  '3. 回答用中文、简洁准确。'
+  '2. 当用户表达持久偏好、技术栈、项目约定或重要决策时，用 remember 记住；回答涉及用户偏好或历史时，先用 recall 检索记忆。\n' +
+  '3. 只依据工具返回的真实内容，不要臆造。\n' +
+  '4. 回答用中文、简洁准确。'
 
 function truncate(s: string, n: number): string {
   return s.length > n ? s.slice(0, n) + '\n…(已截断)' : s
@@ -149,6 +161,15 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const r = await execAsync(cmd, { cwd: cwd || process.cwd(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
       const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
       return out.trim() ? truncate(out, 6000) : '（命令执行完毕，无输出）'
+    }
+    if (name === 'remember') {
+      const f = await addMemoryFact(String(args.text ?? ''))
+      return '（已记住：' + f.text + '）'
+    }
+    if (name === 'recall') {
+      const facts = await searchMemoryFacts(String(args.query ?? ''))
+      if (facts.length === 0) return '（没有相关记忆）'
+      return facts.slice(0, 12).map((f) => '- ' + f.text).join('\n')
     }
     return '（未知工具：' + name + '）'
   } catch (e) {

@@ -20,18 +20,6 @@ function logStage(name: string): void {
 }
 logStage('process-start')
 
-// 原生启动器通过 --splash-signal=<file> 传入就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
-const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
-// 启动器传入的「点击时刻」时间戳，用于计算真实全链路耗时
-const launchTs = Number(process.argv.find((a) => a.startsWith('--launch-ts='))?.slice('--launch-ts='.length) || 0)
-function signalSplashReady(): void {
-  if (launchTs) {
-    try { writeFileSync('/tmp/sample-text-startup.log', 'total-from-click=' + (Date.now() - launchTs) + 'ms\n', { flag: 'a' }) } catch { /* 忽略 */ }
-  }
-  if (!splashSignal) return
-  try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
-}
-
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
   try {
@@ -101,6 +89,13 @@ if (!gotLock) {
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
 
+    // 慢机器才显示启动画面：主窗口 400ms 内就绪就不弹(快机器直接进)，慢机器给加载反馈
+    if (!HEADLESS) {
+      splashTimer = setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) createSplash()
+      }, 400)
+    }
+
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)
     }
@@ -117,10 +112,6 @@ if (!gotLock) {
         mainWindow = createMainWindow()
         registerIpc(mainWindow)
         Menu.setApplicationMenu(buildMenu(mainWindow))
-      } else {
-        // 从后台唤醒：显示被隐藏的窗口（毫秒级恢复）
-        for (const w of BrowserWindow.getAllWindows()) w.show()
-        mainWindow?.focus()
       }
     })
   })
@@ -128,13 +119,48 @@ if (!gotLock) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
+}
 
-  // macOS：⌘Q 改为隐藏而非退出 → 应用常驻内存，下次打开毫秒级（点 dock 图标立即显示窗口）
-  app.on('before-quit', (e) => {
-    if (process.platform !== 'darwin') return
-    e.preventDefault()
-    for (const w of BrowserWindow.getAllWindows()) w.hide()
+let splashWin: BrowserWindow | null = null
+let splashTimer: ReturnType<typeof setTimeout> | null = null
+
+function createSplash(): void {
+  if (splashWin) return
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:#1e1e1e;font-family:-apple-system,'PingFang SC',sans-serif;user-select:none}
+.box{display:flex;flex-direction:column;align-items:center;gap:16px}
+.logo{font-size:34px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
+.dot{width:22px;height:22px;border:2px solid #444;border-top-color:#66d9ef;border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+</style></head><body><div class="box"><div class="logo">📝 智能文本</div><div class="dot"></div></div></body></html>`
+  splashWin = new BrowserWindow({
+    width: 340,
+    height: 200,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#1e1e1e',
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: true,
+    center: true,
+    show: true
   })
+  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+  splashWin.on('closed', () => {
+    splashWin = null
+  })
+}
+
+function destroySplash(): void {
+  if (splashTimer) {
+    clearTimeout(splashTimer)
+    splashTimer = null
+  }
+  if (splashWin && !splashWin.isDestroyed()) {
+    splashWin.close()
+  }
+  splashWin = null
 }
 
 function createMainWindow(): BrowserWindow {
@@ -159,7 +185,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    signalSplashReady()
+    destroySplash()
     if (!HEADLESS) win.show()
   })
   win.webContents.once('did-finish-load', () => {

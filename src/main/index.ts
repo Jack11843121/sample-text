@@ -252,6 +252,25 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         results['aiWriteFile'] = 'created=false'
       }
     }
+    // 撤销端到端：点「↩ 撤销改动」应删除刚创建的文件
+    await ck('aiUndo', `(async()=>{
+      const btns = [...document.querySelectorAll('.ai-chat-clear')]
+      const undoBtn = btns.find(b => (b.textContent||'').includes('撤销'))
+      const shown = !!undoBtn
+      if (undoBtn) undoBtn.click()
+      await new Promise(r=>setTimeout(r,1500))
+      return 'shown='+shown
+    })()`)
+    await new Promise((r) => setTimeout(r, 500))
+    {
+      const fsp = await import('fs/promises')
+      try {
+        await fsp.access(approvedFile)
+        results['aiUndoFile'] = 'deleted=false'
+      } catch {
+        results['aiUndoFile'] = 'deleted=true'
+      }
+    }
     // 文件监视专项测试：真实建目录→挂载→新增文件→验证渲染层收到 FS_CHANGED
     const watchDir = join(tmpdir(), 'st-watch-' + Date.now())
     {

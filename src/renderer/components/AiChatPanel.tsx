@@ -238,9 +238,20 @@ export function AiChatPanel() {
       <div className="ai-chat-body" ref={bodyRef}>
         {messages.length === 0 ? (
           <div className="ai-chat-empty">
-            <p>向 AI 助手提问，例如：</p>
-            <p className="ai-chat-hint">「解释当前项目的作用」</p>
-            <p className="ai-chat-hint">「帮我把这段代码改成 Python」</p>
+            {mode === 'agent' ? (
+              <>
+                <p>🤖 <b>Agent 模式</b> — 能替你操作文件，试试：</p>
+                <p className="ai-chat-hint">「新建 hello.txt 写 hello」</p>
+                <p className="ai-chat-hint">「把项目里所有 TODO 整理成 TODO.md」</p>
+                <p className="ai-chat-hint">「读一下 README，总结这项目干嘛的」</p>
+              </>
+            ) : (
+              <>
+                <p>💬 <b>聊天模式</b> — 问答 / 翻译 / 改写：</p>
+                <p className="ai-chat-hint">「解释这段代码」</p>
+                <p className="ai-chat-hint">「帮我把这段改成 Python」</p>
+              </>
+            )}
           </div>
         ) : (
           messages.map((m) => (

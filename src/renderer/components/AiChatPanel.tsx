@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { clearChat, doAgentUndo, getChatMessages, getChatMode, getPendingImage, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, setPendingImage, subscribeChat } from '../features/ai'
 
@@ -21,6 +21,8 @@ export function AiChatPanel() {
   useChat()
   const [input, setInput] = useState('')
   const bodyRef = useRef<HTMLDivElement>(null)
+  // 是否「吸底」：在底部时自动跟随新消息滚动；手动上翻看历史则不打扰
+  const stickBottom = useRef(true)
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -29,16 +31,35 @@ export function AiChatPanel() {
   const auto = isAgentAutoApprove()
   const img = getPendingImage()
 
-  useMemo(() => {
+  // 消息更新（含流式逐字）时，若在底部则滚到底
+  useEffect(() => {
     const el = bodyRef.current
-    if (el) el.scrollTop = el.scrollHeight
-    return undefined
+    if (el && stickBottom.current) el.scrollTop = el.scrollHeight
   }, [messages])
+
+  // 面板打开时默认滚到最新位置
+  useEffect(() => {
+    if (state.ui.aiChatOpen) {
+      stickBottom.current = true
+      requestAnimationFrame(() => {
+        const el = bodyRef.current
+        if (el) el.scrollTop = el.scrollHeight
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ui.aiChatOpen])
+
+  function onScroll(): void {
+    const el = bodyRef.current
+    if (!el) return
+    stickBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+  }
 
   if (!state.ui.aiChatOpen) return null
 
   function send(): void {
     if (!input.trim() || busy) return
+    stickBottom.current = true
     if (mode === 'agent') sendAgentChat(input)
     else sendChat(input)
     setInput('')
@@ -61,7 +82,7 @@ export function AiChatPanel() {
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
       </div>
-      <div className="ai-chat-body" ref={bodyRef}>
+      <div className="ai-chat-body" ref={bodyRef} onScroll={onScroll}>
         {messages.length === 0 ? (
           <div className="ai-chat-empty">
             {mode === 'agent' ? (

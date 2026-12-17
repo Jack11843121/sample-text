@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
 import { initVimMode, type VimAdapterInstance } from 'monaco-vim'
 import { forEachEditor } from '../editor/session'
 import { store } from '../store'

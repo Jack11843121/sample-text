@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from '../editor/monacoLoader'
 import { store } from '../store'
 
 export interface ParsedScheme {
@@ -155,7 +156,8 @@ export function registerScheme(scheme: ParsedScheme): void {
   const g = scheme.globalColors
   const base = colorToMonaco(g.background)
   const isDark = base ? isDarkColor(base) : true
-  monaco.editor.defineTheme(themeName, {
+  void loadMonaco().then((monaco) => {
+    monaco.editor.defineTheme(themeName, {
     base: isDark ? 'vs-dark' : 'vs',
     inherit: true,
     rules: scheme.rules.map((r) => ({
@@ -171,7 +173,8 @@ export function registerScheme(scheme: ParsedScheme): void {
       'editor.selectionBackground': colorToMonaco(g.selection) ?? '#3a3d41',
       'editor.lineHighlightBackground': colorToMonaco(g.lineHighlight) ?? '#2a2d2e',
       'editor.selectionHighlightBackground': colorToMonaco(g.selection) ?? '#3a3d4166'
-    }
+      }
+    })
   })
 }
 

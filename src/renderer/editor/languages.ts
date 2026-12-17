@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from './monacoLoader'
 
 const EXT_TO_LANG: Record<string, string> = {
   js: 'javascript',
@@ -124,9 +125,10 @@ export function isTextFile(path: string): boolean {
 }
 
 let registered = false
-export function ensureLanguages(): void {
+export async function ensureLanguages(): Promise<void> {
   if (registered) return
   registered = true
+  const monaco = await loadMonaco()
   // 补充 Monaco 基础语言缺失的若干（注册后走内建 monarch）
   const known = new Set(monaco.languages.getLanguages().map((l) => l.id))
   const extra: { id: string; ext: string[] }[] = [

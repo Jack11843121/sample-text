@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from '../editor/monacoLoader'
 
 export interface SnippetDef {
   name: string
@@ -85,7 +86,8 @@ function scopeMatches(scope: string, language: string): boolean {
   return false
 }
 
-function rebuildProviders(): void {
+async function rebuildProviders(): Promise<void> {
+  const monaco = await loadMonaco()
   monaco.languages.registerCompletionItemProvider('*', {
     triggerCharacters: ['\t'],
     provideCompletionItems(model, position) {
@@ -140,7 +142,7 @@ let providersBuilt = false
 export function finalizeProviders(): void {
   if (providersBuilt) return
   providersBuilt = true
-  rebuildProviders()
+  void rebuildProviders()
 }
 
 export function getAllSnippets(): SnippetDef[] {

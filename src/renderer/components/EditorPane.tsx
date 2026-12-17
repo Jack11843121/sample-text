@@ -22,8 +22,9 @@ export function EditorPane({ groupId }: { groupId: string }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const editor = createEditor(groupId, el, () => store.setActiveGroup(groupId))
-    if (editor) attachVimIfEnabled(editor)
+    void createEditor(groupId, el, () => store.setActiveGroup(groupId)).then((editor) => {
+      if (editor) attachVimIfEnabled(editor)
+    })
     return () => {
       disposeEditor(groupId)
     }
@@ -34,7 +35,7 @@ export function EditorPane({ groupId }: { groupId: string }) {
     const editor = getEditor(groupId)
     if (!editor) return
     applyEditorOptions(editor)
-    setGroupModel(groupId, activePath)
+    void setGroupModel(groupId, activePath)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePath, state.settings, state.ui.showMinimap, state.themeBase, groupId])
 

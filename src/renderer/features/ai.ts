@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { onMonacoReady } from '../editor/monacoLoader'
 import { registerCommand, registerCommandMeta } from '../commands/registry'
 import { getFocusedEditor, getFocusedModel, getFocusedPath } from '../editor/session'
 import { store } from '../store'
@@ -576,32 +577,34 @@ let completionProviderRegistered = false
 export function registerAiCompletion(): void {
   if (completionProviderRegistered) return
   completionProviderRegistered = true
-  monaco.languages.registerInlineCompletionsProvider('*', {
-    provideInlineCompletions: async (model, position, _context, token) => {
-      if (!aiConfigured() || token.isCancellationRequested) return { items: [] }
-      const begin = new monaco.Position(Math.max(1, position.lineNumber - 200), 1)
-      const start = model.getOffsetAt(begin)
-      const end = model.getOffsetAt(position)
-      const prefix = model.getValue().slice(start, end).slice(-4000)
-      if (prefix.trim().length < 3) return { items: [] }
-      let text = ''
-      try {
-        const r = await api.aiComplete({
-          prompt:
-            '请续写下面的文本（只输出续写内容，不要重复已有内容，不要解释）：\n\n```\n' + prefix + '\n```\n续写：'
-        })
-        text = (r.text || '').trim()
-      } catch {
-        return { items: [] }
+  onMonacoReady((monaco) => {
+    monaco.languages.registerInlineCompletionsProvider('*', {
+      provideInlineCompletions: async (model, position, _context, token) => {
+        if (!aiConfigured() || token.isCancellationRequested) return { items: [] }
+        const begin = new monaco.Position(Math.max(1, position.lineNumber - 200), 1)
+        const start = model.getOffsetAt(begin)
+        const end = model.getOffsetAt(position)
+        const prefix = model.getValue().slice(start, end).slice(-4000)
+        if (prefix.trim().length < 3) return { items: [] }
+        let text = ''
+        try {
+          const r = await api.aiComplete({
+            prompt:
+              '请续写下面的文本（只输出续写内容，不要重复已有内容，不要解释）：\n\n```\n' + prefix + '\n```\n续写：'
+          })
+          text = (r.text || '').trim()
+        } catch {
+          return { items: [] }
+        }
+        if (!text || token.isCancellationRequested) return { items: [] }
+        const word = model.getWordUntilPosition(position)
+        const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
+        return { items: [{ insertText: text, range }] }
+      },
+      freeInlineCompletions: () => {
+        /* 无需回收逻辑 */
       }
-      if (!text || token.isCancellationRequested) return { items: [] }
-      const word = model.getWordUntilPosition(position)
-      const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
-      return { items: [{ insertText: text, range }] }
-    },
-    freeInlineCompletions: () => {
-      /* 无需回收逻辑 */
-    }
+    })
   })
 }
 

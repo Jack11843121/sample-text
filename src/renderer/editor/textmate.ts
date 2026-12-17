@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from './monacoLoader'
 import { loadWASM, createOnigScanner, createOnigString } from 'vscode-oniguruma'
 import {
   Registry,
@@ -63,6 +64,7 @@ async function ensureGrammar(scope: string): Promise<IGrammar | null> {
 async function installProvider(language: string, scope: string): Promise<void> {
   const grammar = await ensureGrammar(scope)
   if (!grammar) return
+  const monaco = await loadMonaco()
   monaco.languages.setTokensProvider(language, {
     getInitialState: (): TmState => new TmState(INITIAL),
     tokenize: (line: string, state: TmState) => {

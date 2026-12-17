@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco, onMonacoReady } from '../editor/monacoLoader'
 import { registerCommand, registerCommandMeta } from '../commands/registry'
 import { getFocusedEditor, getFocusedModel } from '../editor/session'
 import { store } from '../store'
@@ -24,6 +25,7 @@ export async function renameSymbol(): Promise<void> {
   const newName = await promptText(`重命名「${oldName}」为：`, oldName)
   if (!newName || !newName.trim() || newName.trim() === oldName) return
 
+  const mRuntime = await loadMonaco()
   const target = newName.trim()
   const re = new RegExp('\\b' + escapeRegExp(oldName) + '\\b', 'g')
   const text = model.getValue()
@@ -34,7 +36,7 @@ export async function renameSymbol(): Promise<void> {
     const start = model.getPositionAt(m.index)
     const end = model.getPositionAt(m.index + oldName.length)
     edits.push({
-      range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column),
+      range: new mRuntime.Range(start.lineNumber, start.column, end.lineNumber, end.column),
       text: target
     })
     count++
@@ -54,26 +56,28 @@ registerCommand('rename_symbol', () => {
 registerCommandMeta({ command: 'rename_symbol', title: '重命名符号 (Rename Symbol)', category: 'Edit' })
 
 // 注册 RenameProvider，以便 Monaco 的 editor.action.rename 也能走这里
-monaco.languages.registerRenameProvider('*', {
-  provideRenameEdits: (model, position, newName) => {
-    const word = model.getWordAtPosition(position)
-    const oldName = word?.word ?? ''
-    if (!oldName || oldName === newName) return null
-    const re = new RegExp('\\b' + escapeRegExp(oldName) + '\\b', 'g')
-    const text = model.getValue()
-    const edits: monaco.languages.WorkspaceEdit = { edits: [] }
-    let m: RegExpExecArray | null
-    while ((m = re.exec(text)) !== null) {
-      const start = model.getPositionAt(m.index)
-      const end = model.getPositionAt(m.index + oldName.length)
-      edits.edits!.push({
-        resource: model.uri,
-        versionId: model.getVersionId(),
-        textEdit: { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), text: newName }
-      })
-    }
-    return edits
-  },
-  resolveRenameLocation: (model, position) =>
-    ({ range: model.getWordAtPosition(position) ? new monaco.Range(position.lineNumber, 1, position.lineNumber, 1) : new monaco.Range(1, 1, 1, 1), text: model.getWordAtPosition(position)?.word ?? '' })
+onMonacoReady((monaco) => {
+  monaco.languages.registerRenameProvider('*', {
+    provideRenameEdits: (model, position, newName) => {
+      const word = model.getWordAtPosition(position)
+      const oldName = word?.word ?? ''
+      if (!oldName || oldName === newName) return null
+      const re = new RegExp('\\b' + escapeRegExp(oldName) + '\\b', 'g')
+      const text = model.getValue()
+      const edits: monaco.languages.WorkspaceEdit = { edits: [] }
+      let m: RegExpExecArray | null
+      while ((m = re.exec(text)) !== null) {
+        const start = model.getPositionAt(m.index)
+        const end = model.getPositionAt(m.index + oldName.length)
+        edits.edits!.push({
+          resource: model.uri,
+          versionId: model.getVersionId(),
+          textEdit: { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), text: newName }
+        })
+      }
+      return edits
+    },
+    resolveRenameLocation: (model, position) =>
+      ({ range: model.getWordAtPosition(position) ? new monaco.Range(position.lineNumber, 1, position.lineNumber, 1) : new monaco.Range(1, 1, 1, 1), text: model.getWordAtPosition(position)?.word ?? '' })
+  })
 })

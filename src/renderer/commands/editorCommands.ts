@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from '../editor/monacoLoader'
 import { registerCommand, registerCommandMeta } from './registry'
 import { getFocusedEditor, getFocusedModel, nextEditPoint, prevEditPoint, navigateBack, navigateForward } from '../editor/session'
 import { store } from '../store'
@@ -175,7 +176,7 @@ reg('format_document', () => action('editor.action.formatDocument'), 'Format Doc
 reg('format_selection', () => action('editor.action.formatSelection'), 'Format Selection', 'Edit')
 reg('rename_symbol', () => action('editor.action.rename'), 'Rename Symbol', 'Edit')
 
-function sortLines(reverse: boolean): void {
+async function sortLines(reverse: boolean): Promise<void> {
   const ctx = focused()
   if (!ctx) return
   const sel = ctx.editor.getSelection()!
@@ -186,11 +187,12 @@ function sortLines(reverse: boolean): void {
     lines.push(ctx.model.getLineContent(i))
   }
   lines.sort((a, b) => (reverse ? b.localeCompare(a) : a.localeCompare(b)))
+  const monaco = await loadMonaco()
   const range = new monaco.Range(start, 1, end, ctx.model.getLineMaxColumn(end))
   ctx.editor.executeEdits('sort-lines', [{ range, text: lines.join(ctx.model.getEOL()) }])
 }
 
-function sortLinesUnique(): void {
+async function sortLinesUnique(): Promise<void> {
   const ctx = focused()
   if (!ctx) return
   const sel = ctx.editor.getSelection()!
@@ -206,6 +208,7 @@ function sortLinesUnique(): void {
     }
   }
   lines.sort()
+  const monaco = await loadMonaco()
   const range = new monaco.Range(start, 1, end, ctx.model.getLineMaxColumn(end))
   ctx.editor.executeEdits('sort-lines-unique', [{ range, text: lines.join(ctx.model.getEOL()) }])
 }

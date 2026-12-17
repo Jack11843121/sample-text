@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from '../editor/monacoLoader'
 import { store } from '../store'
 import { getModel, editorsForPath } from '../editor/session'
 import type { LineDiff } from '@shared/types'
@@ -7,7 +8,8 @@ const api = window.sampleText
 
 const collections = new Map<monaco.editor.IStandaloneCodeEditor, monaco.editor.IEditorDecorationsCollection>()
 
-function decorationsFor(diff: LineDiff): monaco.editor.IModelDeltaDecoration[] {
+async function decorationsFor(diff: LineDiff): Promise<monaco.editor.IModelDeltaDecoration[]> {
+  const monaco = await loadMonaco()
   const ds: monaco.editor.IModelDeltaDecoration[] = []
   for (const line of diff.added) {
     ds.push({
@@ -53,6 +55,6 @@ export async function refreshGitGutter(path: string | null): Promise<void> {
   for (const e of editors) {
     const prev = collections.get(e)
     prev?.clear()
-    collections.set(e, e.createDecorationsCollection(decorationsFor(diff)))
+    collections.set(e, e.createDecorationsCollection(await decorationsFor(diff)))
   }
 }

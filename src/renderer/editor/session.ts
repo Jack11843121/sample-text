@@ -1,12 +1,16 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
 import { store } from '../store'
 import { runCommand } from '../commands/registry'
 import { initMonaco, editorTheme } from './monacoSetup'
 import { ensureLanguages, languageForPath } from './languages'
 import { lintJson } from '../features/diagnostics'
+import { loadMonaco, onMonacoReady } from './monacoLoader'
 
-initMonaco()
-ensureLanguages()
+// monaco 加载完成后再做语言/主题注册（延迟到第一次打开文件时）
+onMonacoReady(() => {
+  void initMonaco()
+  void ensureLanguages()
+})
 
 const models = new Map<string, monaco.editor.ITextModel>()
 const editors = new Map<string, monaco.editor.IStandaloneCodeEditor>()
@@ -38,9 +42,10 @@ export function getFocusedPath(): string | null {
   return null
 }
 
-export function ensureModel(path: string): monaco.editor.ITextModel {
+export async function ensureModel(path: string): Promise<monaco.editor.ITextModel> {
   let model = models.get(path)
   if (!model) {
+    const monaco = await loadMonaco()
     const doc = store.getState().documents.get(path)
     const uri = monaco.Uri.parse(path)
     model = monaco.editor.createModel(doc?.value ?? '', languageForPath(path), uri)
@@ -49,9 +54,9 @@ export function ensureModel(path: string): monaco.editor.ITextModel {
       const value = model!.getValue()
       store.setValue(path, value)
       recordEditPoint()
-      lintJson(model!)
+      void lintJson(model!)
     })
-    lintJson(model)
+    void lintJson(model)
     models.set(path, model)
   }
   return model
@@ -70,11 +75,12 @@ export function disposeModel(path: string): void {
 }
 
 /** 文件改名后重挂 model（刷新 key 与语言） */
-export function renameModel(oldPath: string, newPath: string): void {
+export async function renameModel(oldPath: string, newPath: string): Promise<void> {
   const m = models.get(oldPath)
   if (!m) return
   models.delete(oldPath)
   models.set(newPath, m)
+  const monaco = await loadMonaco()
   monaco.editor.setModelLanguage(m, languageForPath(newPath))
 }
 
@@ -128,16 +134,17 @@ export function applyEditorOptions(editor: monaco.editor.IStandaloneCodeEditor):
   editor.updateOptions(editorOptions())
 }
 
-export function createEditor(
+export async function createEditor(
   groupId: string,
   container: HTMLElement,
   onFocus: () => void
-): monaco.editor.IStandaloneCodeEditor | null {
+): Promise<monaco.editor.IStandaloneCodeEditor | null> {
   const existing = editors.get(groupId)
   if (existing) {
     applyEditorOptions(existing)
     return existing
   }
+  const monaco = await loadMonaco()
   const editor = monaco.editor.create(container, editorOptions())
   editor.onDidFocusEditorText(() => {
     focusedEditor = editor
@@ -244,28 +251,31 @@ export function disposeEditor(groupId: string): void {
   }
 }
 
-export function setGroupModel(groupId: string, path: string | null): void {
+export async function setGroupModel(groupId: string, path: string | null): Promise<void> {
   const editor = editors.get(groupId)
   if (!editor) return
   if (!path) {
     editor.setModel(null)
     return
   }
-  const model = ensureModel(path)
+  const model = await ensureModel(path)
   if (editor.getModel() !== model) {
     editor.setModel(model)
   }
 }
 
 /** 外部修改文件后同步模型且不标记 dirty */
-export function syncModelContent(path: string, value: string, language?: string): void {
+export async function syncModelContent(path: string, value: string, language?: string): Promise<void> {
   const model = models.get(path)
   if (!model) return
   if (model.getValue() !== value) {
     // 暂时挂起 content listener，避免外部同步误标 dirty
     model.setValue(value)
   }
-  if (language) monaco.editor.setModelLanguage(model, language)
+  if (language) {
+    const monaco = await loadMonaco()
+    monaco.editor.setModelLanguage(model, language)
+  }
 }
 
 export function revealLineInEditor(line: number): void {
@@ -380,9 +390,12 @@ export function navigateForward(): void {
 }
 
 /** 更新编辑器的语言（打开/设置变化时） */
-export function refreshModelLanguage(path: string): void {
+export async function refreshModelLanguage(path: string): Promise<void> {
   const model = models.get(path)
-  if (model) monaco.editor.setModelLanguage(model, languageForPath(path))
+  if (model) {
+    const monaco = await loadMonaco()
+    monaco.editor.setModelLanguage(model, languageForPath(path))
+  }
 }
 
 export function disposeAll(): void {

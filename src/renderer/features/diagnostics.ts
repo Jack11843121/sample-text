@@ -1,7 +1,9 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco, onMonacoReady } from '../editor/monacoLoader'
 
 /** 对 JSON 文件做语法检查，输出红波浪线标记 */
-export function lintJson(model: monaco.editor.ITextModel): void {
+export async function lintJson(model: monaco.editor.ITextModel): Promise<void> {
+  const monaco = await loadMonaco()
   const markers: monaco.editor.IMarkerData[] = []
   if (model.getLanguageId() === 'json') {
     try {
@@ -40,42 +42,44 @@ export function initDiagnostics(): void {
   if (initialized) return
   initialized = true
 
-  // JSON 文档格式化（配合 editor.action.formatDocument）
-  monaco.languages.registerDocumentFormattingEditProvider('json', {
-    provideDocumentFormattingEdits: (model) => {
-      const text = jsonFormatText(model)
-      return text == null ? [] : [{ range: model.getFullModelRange(), text }]
-    }
-  })
-
-  // JSON 快速修复（⌘. 灯泡：格式化 JSON）
-  monaco.languages.registerCodeActionProvider('json', {
-    provideCodeActions: (model, _range, context) => {
-      if (context.markers.length === 0) return { actions: [], dispose: () => {} }
-      const text = jsonFormatText(model)
-      if (text == null) return { actions: [], dispose: () => {} }
-      return {
-        actions: [
-          {
-            title: '格式化 JSON',
-            kind: 'quickfix',
-            isPreferred: true,
-            edit: {
-              edits: [
-                {
-                  resource: model.uri,
-                  textEdit: { range: model.getFullModelRange(), text },
-                  versionId: model.getVersionId()
-                }
-              ]
-            }
-          }
-        ],
-        dispose: () => {}
+  onMonacoReady((monaco) => {
+    // JSON 文档格式化（配合 editor.action.formatDocument）
+    monaco.languages.registerDocumentFormattingEditProvider('json', {
+      provideDocumentFormattingEdits: (model) => {
+        const text = jsonFormatText(model)
+        return text == null ? [] : [{ range: model.getFullModelRange(), text }]
       }
-    }
-  })
+    })
 
-  // 现有 model 兜底检查
-  monaco.editor.getModels().forEach((m) => lintJson(m))
+    // JSON 快速修复（⌘. 灯泡：格式化 JSON）
+    monaco.languages.registerCodeActionProvider('json', {
+      provideCodeActions: (model, _range, context) => {
+        if (context.markers.length === 0) return { actions: [], dispose: () => {} }
+        const text = jsonFormatText(model)
+        if (text == null) return { actions: [], dispose: () => {} }
+        return {
+          actions: [
+            {
+              title: '格式化 JSON',
+              kind: 'quickfix',
+              isPreferred: true,
+              edit: {
+                edits: [
+                  {
+                    resource: model.uri,
+                    textEdit: { range: model.getFullModelRange(), text },
+                    versionId: model.getVersionId()
+                  }
+                ]
+              }
+            }
+          ],
+          dispose: () => {}
+        }
+      }
+    })
+
+    // 现有 model 兜底检查
+    monaco.editor.getModels().forEach((m) => { void lintJson(m) })
+  })
 }

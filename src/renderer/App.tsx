@@ -20,7 +20,7 @@ import { openFile, reloadFile, refreshGitState, restoreWorkspace, persistWorkspa
 import { refreshGitGutter } from './features/gitGutter'
 import { refreshBookmarks } from './features/bookmarks'
 import { emitPluginEvent } from './plugins/host'
-import * as monaco from 'monaco-editor'
+import { loadMonaco } from './editor/monacoLoader'
 import { applyEditorOptions, forEachEditor } from './editor/session'
 import { runCommand } from './commands/registry'
 import { setKeybindings } from './keybindings/loader'
@@ -78,7 +78,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = state.themeBase
     const scheme = state.activeColorScheme || 'sample-text-dark'
-    monaco.editor.setTheme(scheme)
+    void loadMonaco().then((m) => m.editor.setTheme(scheme))
     forEachEditor((e) => applyEditorOptions(e))
   }, [state.themeBase, state.activeColorScheme])
 

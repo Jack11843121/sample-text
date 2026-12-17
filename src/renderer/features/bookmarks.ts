@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor'
+import type * as monaco from 'monaco-editor'
+import { loadMonaco } from '../editor/monacoLoader'
 import { getFocusedEditor, getFocusedModel, getFocusedPath, editorsForPath } from '../editor/session'
 
 /**
@@ -17,9 +18,10 @@ function marksFor(path: string): Set<number> {
   return s
 }
 
-function render(path: string | null): void {
+async function render(path: string | null): Promise<void> {
   const editors = path ? editorsForPath(path) : []
   const marks = path ? marksFor(path) : new Set<number>()
+  const monaco = await loadMonaco()
   // 更新该文件所有编辑器；同时清理其它编辑器旧装饰
   for (const e of editors) {
     const deltas: monaco.editor.IModelDeltaDecoration[] = []
@@ -80,13 +82,14 @@ export function prevBookmark(): void {
   editor.focus()
 }
 
-export function selectAllBookmarks(): void {
+export async function selectAllBookmarks(): Promise<void> {
   const path = getFocusedPath()
   const editor = getFocusedEditor()
   const model = getFocusedModel()
   if (!path || !editor || !model) return
   const marks = [...marksFor(path)].sort((a, b) => a - b)
   if (marks.length === 0) return
+  const monaco = await loadMonaco()
   const sels = marks.map((line) => new monaco.Selection(line, 1, line, model.getLineMaxColumn(line)))
   editor.setSelections(sels)
   editor.focus()

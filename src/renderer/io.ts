@@ -100,8 +100,12 @@ export function persistWorkspace(): void {
 /** 启动时恢复上次打开的会话 */
 export async function restoreWorkspace(): Promise<void> {
   const ws = await api.loadWorkspace()
+  // 系统保护目录（下载/桌面/文档）直接读文件会触发 macOS 每次启动弹「访问文件夹」授权，
+  // 这些多为临时文件，启动时跳过自动恢复，避免每次弹窗
+  const PROTECTED = ['/Downloads/', '/Desktop/', '/Documents/']
   // 先恢复打开的文件（快），让窗口秒开
   for (const p of ws.openFiles) {
+    if (PROTECTED.some((seg) => p.includes(seg))) continue
     try {
       await openFile(p)
     } catch {

@@ -58,6 +58,7 @@ mac:
   extendInfo:
     NSDocumentsFolderUsageDescription: 需要访问文档以打开和编辑文件
     NSDesktopFolderUsageDescription: 需要访问桌面以打开和编辑文件
+    NSDownloadsFolderUsageDescription: 需要访问下载文件夹以打开和编辑文件
 win:
   signAndEditExecutable: false
   icon: build/icon.png

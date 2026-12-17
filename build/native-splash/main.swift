@@ -1,8 +1,12 @@
 import Cocoa
 
+// 原生启动器：秒开 native 窗口(约 20ms)，随后拉起 Electron 主程序，
+// 等 Electron 写出「就绪信号」文件后关闭本窗口并退出。
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 
+// ---- 原生启动窗口 ----
 let win = NSWindow(
   contentRect: NSRect(x: 0, y: 0, width: 340, height: 200),
   styleMask: [.borderless],
@@ -32,5 +36,35 @@ win.contentView?.addSubview(spinner)
 win.makeKeyAndOrderFront(nil)
 win.orderFrontRegardless()
 
-// 正常运行事件循环；父进程(Electron 主进程)会在窗口就绪后 kill 本进程
+// ---- 拉起 Electron 主程序 ----
+// 主二进制被重命名为 sample-text-electron；启动器本身是 sample-text
+let electronPath = Bundle.main.bundlePath + "/Contents/MacOS/sample-text-electron"
+let signalFile = "/tmp/sample-text-ready-" + String(getpid()) + ".ready"
+
+let task = Process()
+task.executableURL = URL(fileURLWithPath: electronPath)
+task.arguments = ["--splash-signal=" + signalFile]
+// 不等待，让 Electron 后台运行
+task.terminationHandler = { _ in }
+do {
+  try task.run()
+} catch {
+  // 拉起失败：直接退出，避免卡住
+  exit(0)
+}
+
+// ---- 轮询就绪信号(由 Electron ready-to-show 时写入) ----
+let deadline = Date().addingTimeInterval(10)
+func check() {
+  if FileManager.default.fileExists(atPath: signalFile) {
+    try? FileManager.default.removeItem(atPath: signalFile)
+    exit(0)
+  }
+  if Date() > deadline {
+    exit(0) // 超时兜底
+  }
+  DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { check() }
+}
+DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { check() }
+
 app.run()

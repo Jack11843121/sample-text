@@ -6,7 +6,6 @@ import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
-import { spawn } from 'child_process'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
 const MAIN_T0 = Date.now()
@@ -21,24 +20,11 @@ function logStage(name: string): void {
 }
 logStage('process-start')
 
-// 原生启动窗口：macOS 上把窗口显示提前到「进程启动瞬间」，避开 Electron whenReady 的延迟
-let splashChild: ReturnType<typeof spawn> | null = null
-function launchNativeSplash(): void {
-  if (HEADLESS || process.platform !== 'darwin') return
-  try {
-    const exe = app.isPackaged
-      ? join(process.resourcesPath, 'native-splash', 'sample-text-splash')
-      : join(__dirname, '../../build/native-splash/sample-text-splash')
-    splashChild = spawn(exe, [], { stdio: 'ignore' })
-  } catch {
-    /* 忽略，回退到 Electron 自身启动 */
-  }
-}
-function killNativeSplash(): void {
-  if (splashChild && !splashChild.killed) {
-    try { splashChild.kill() } catch { /* 忽略 */ }
-  }
-  splashChild = null
+// 原生启动器通过 --splash-signal=<file> 传入就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
+const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
+function signalSplashReady(): void {
+  if (!splashSignal) return
+  try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
 }
 
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
@@ -73,7 +59,6 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  launchNativeSplash()
   let mainWindow: BrowserWindow | null = null
   const pendingOpenPaths: string[] = []
 
@@ -158,7 +143,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    killNativeSplash()
+    signalSplashReady()
     if (!HEADLESS) win.show()
   })
   win.webContents.once('did-finish-load', () => {

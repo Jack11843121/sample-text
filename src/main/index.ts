@@ -74,8 +74,15 @@ if (!gotLock) {
     // 安全基线：默认拒绝所有权限请求
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
-    if (!HEADLESS) createSplash()
+    if (!HEADLESS) {
+      createSplash()
+      setSplashStage('正在启动服务…', 30)
+    }
     mainWindow = createMainWindow()
+    if (!HEADLESS) setSplashStage('正在加载界面…', 60)
+    mainWindow.webContents.once('did-finish-load', () => {
+      if (!HEADLESS) setSplashStage('正在渲染…', 88)
+    })
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
 
@@ -111,14 +118,14 @@ function createSplash(): void {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;font-family:-apple-system,'PingFang SC',sans-serif}
 .card{display:flex;flex-direction:column;align-items:center;gap:14px;background:#1e1e1e;border:1px solid #363636;border-radius:14px;padding:30px 44px;box-shadow:0 10px 44px rgba(0,0,0,.55)}
-.logo{font-size:36px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
-.sub{color:#9a9a93;font-size:13px}
-.spin{width:20px;height:20px;border:2px solid #4a4a4a;border-top-color:#66d9ef;border-radius:50%;animation:r .9s linear infinite}
-@keyframes r{to{transform:rotate(360deg)}}
-</style></head><body><div class="card"><div class="logo">📝 智能文本</div><div class="sub">正在启动…</div><div class="spin"></div></div></body></html>`
+.logo{font-size:34px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
+.stage{color:#9a9a93;font-size:13px;min-height:18px}
+.bar{width:220px;height:5px;background:#333;border-radius:3px;overflow:hidden}
+.bar-inner{height:100%;width:0%;background:linear-gradient(90deg,#66d9ef,#a6e22e);border-radius:3px;transition:width .35s ease}
+</style></head><body><div class="card"><div class="logo">📝 智能文本</div><div class="stage" id="stage">正在启动…</div><div class="bar"><div class="bar-inner" id="bar"></div></div></div></body></html>`
   splashWin = new BrowserWindow({
     width: 340,
-    height: 200,
+    height: 210,
     frame: false,
     transparent: true,
     resizable: false,
@@ -132,6 +139,12 @@ html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:c
   splashWin.on('closed', () => {
     splashWin = null
   })
+}
+
+function setSplashStage(stage: string, pct: number): void {
+  if (!splashWin || splashWin.isDestroyed()) return
+  const js = `try{document.getElementById('stage').textContent=${JSON.stringify(stage)};document.getElementById('bar').style.width='${pct}%'}catch(e){}`
+  void splashWin.webContents.executeJavaScript(js).catch(() => {})
 }
 
 function destroySplash(): void {

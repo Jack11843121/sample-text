@@ -30,7 +30,7 @@ process.on('unhandledRejection', (reason) => {
 
 // 无头自检：把 userData 切到可写临时目录（绕过沙箱对 ~/Library 的写限制）
 if (HEADLESS) {
-  app.setPath('userData', join(tmpdir(), 'sample-text-headless'))
+  app.setPath('userData', join(tmpdir(), 'sample-text-headless-' + Date.now()))
 }
 
 // 单实例锁：CLI 二次调用时聚焦已有窗口

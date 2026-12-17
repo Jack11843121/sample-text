@@ -119,10 +119,21 @@
 - ✅ **选中即改写**：`⌘⌥E` 打开 AI 浮条，一键改写 / 翻译 / 解释 / 总结 / 修复 / 生成测试，支持自定义指令，结果原位替换选区。
 - ✅ **内联补全**：随打字预测续写（ghost text），`Tab` 接受。
 - ✅ **AI 聊天面板**：`⌘⌥L` 打开多轮流式对话，可讨论代码 / 文本。
-- ✅ **模型后端可配**：OpenAI 兼容（默认 DeepSeek）+ 本地 Ollama，一套抽象覆盖在线与本地。
+- ✅ **模型后端可配**：OpenAI 兼容 + 本地 Ollama，内置**国产大模型一键预设**（DeepSeek / 千问 / 豆包 / 智谱 GLM / Kimi）。
 
-> 配置：在 `settings.json` 中设置 `ai.*`（`apiKey`、`baseURL`、`chatModel`、`temperature` 等）。
-> 默认 `baseURL=https://api.deepseek.com/v1`、`chatModel=deepseek-chat`；填好 `ai.apiKey` 即可用。
+### 🤖 Personal Agent（个人智能体）
+
+AI 助手不只是会聊天——它是一个能在**本地替你干活、记得住你**的智能体：
+
+- **能读**：调用工具读文件 / 列目录 / 项目搜索，回答基于真实文件内容。
+- **能改**：改文件 / 新建 / 删除 / 跑终端命令——默认**逐条审批**（diff/命令预览 → 允许/拒绝），并提供**一键撤销**。
+- **记得住**：跨会话长期记忆（`remember`/`recall`）+ 🧠 记忆浏览器；会话历史本地持久化（重启恢复）。
+- **会规划**：`update_tasks` 工具列计划、边做边打勾（📋 任务面板）。
+- **能自主**：完成系统通知；「⚡自动执行」开关——信任本次任务则跳过逐条审批（仍可撤销）。
+- **可扩展**：插件用 `api.registerAgentTool(def, handler)` 给它加自定义工具（开源生态）。
+
+> 配置：在 `settings.json` 设置 `ai.*`（`apiKey`、`baseURL`、`chatModel`）。
+> 默认 `baseURL=https://api.deepseek.com/v1`、`chatModel=deepseek-chat`；Agent 需要支持 function-calling 的模型（DeepSeek / 千问 / GLM 等）。
 
 ---
 

@@ -255,9 +255,13 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       const last = document.querySelectorAll('.ai-msg-text')[document.querySelectorAll('.ai-msg-text').length-1]
       return 'toolCards='+toolCards+' msgs='+msgs+' last='+(last?('('+last.textContent.slice(0,40).replace(/\\s+/g,' ')+')'):'')
     })()`)
-    // 写文件 + 审批 端到端：create_file → 弹审批 → 点允许 → 文件真的创建
+    // 写文件 + 审批 端到端：先切「要我审批」，create_file 应弹审批 → 点允许 → 文件创建
     const approvedFile = join(tmpdir(), 'agent-e2e-approved-' + Date.now() + '.txt')
     await ck('aiWriteApproval', `(async()=>{
+      // 打开面板确认、并把自动执行切到「要我审批」
+      const toggle = [...document.querySelectorAll('.ai-chat-clear')].find(b => (b.textContent||'').includes('自动执行') || (b.textContent||'').includes('要我审批'))
+      if (toggle && (toggle.textContent||'').includes('自动执行')) toggle.click()
+      await new Promise(r=>setTimeout(r,300))
       const ta = document.querySelector('.ai-chat-input')
       const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
       setter.call(ta, '用 create_file 工具新建文件 ${approvedFile}，内容是 hello-agent')
@@ -327,9 +331,9 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     // 自动执行：切 ⚡自动执行 → create_file 不弹审批直接建
     const autoFile = join(tmpdir(), 'agent-e2e-auto-' + Date.now() + '.txt')
     await ck('aiAutoApprove', `(async()=>{
-      const toggle = [...document.querySelectorAll('.ai-chat-clear')].find(b => (b.textContent||'').includes('逐条确认') || (b.textContent||'').includes('自动执行'))
+      const toggle = [...document.querySelectorAll('.ai-chat-clear')].find(b => (b.textContent||'').includes('要我审批') || (b.textContent||'').includes('自动执行'))
       const hadToggle = !!toggle
-      if (toggle && (toggle.textContent||'').includes('逐条确认')) toggle.click()
+      if (toggle && (toggle.textContent||'').includes('要我审批')) toggle.click()
       await new Promise(r=>setTimeout(r,300))
       const ta = document.querySelector('.ai-chat-input')
       const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set

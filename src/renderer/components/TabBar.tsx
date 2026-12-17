@@ -23,7 +23,7 @@ async function renameTab(path: string): Promise<void> {
   const newPath = dir + newName.trim()
   try {
     await api.renamePath(path, newPath)
-    renameModel(path, newPath)
+    void renameModel(path, newPath)
     store.renamePath(path, newPath)
     store.bumpTreeVersion()
     store.notify('已重命名为 ' + newName.trim())

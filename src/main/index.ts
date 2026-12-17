@@ -432,8 +432,8 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       await fsp.writeFile(openTest, 'hello open-file')
     }
     win.webContents.send(IPC.APP_OPEN_FILE, [openTest])
-    await new Promise((r) => setTimeout(r, 900))
-    await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length`)
+    await new Promise((r) => setTimeout(r, 1500))
+    await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length+' editors='+document.querySelectorAll('.monaco-editor').length+' lines='+document.querySelectorAll('.view-lines').length`)
     // —— 真实 agent 冒烟：本机若已配置 AI key，用「真实 app 代码 + 真实模型」跑一遍 ——
     try {
       const realSettingsPath = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')

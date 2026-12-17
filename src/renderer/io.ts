@@ -28,7 +28,7 @@ export async function reloadFile(path: string): Promise<void> {
       language: languageForPath(path)
     }
     store.replaceDocument(path, next)
-    syncModelContent(path, r.content, next.language)
+    void syncModelContent(path, r.content, next.language)
   }
 }
 
@@ -185,7 +185,7 @@ async function saveUntitledAs(oldPath: string, doc: DocState, content: string): 
     store.closeDocument(oldPath)
   }
   const saved = await writeContentToDisk(content, newDoc, newPath)
-  if (saved) ensureModel(newPath)
+  if (saved) void ensureModel(newPath)
   return saved
 }
 

@@ -968,3 +968,7 @@
   cursor: ns-resize; z-index: 5; background: transparent;
 }
 .ai-chat-resizer:hover, .ai-chat-resizer:active { background: var(--accent); opacity: .35; border-radius: 4px; }
+.ai-md table { border-collapse: collapse; margin: 8px 0; font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
+.ai-md th, .ai-md td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; }
+.ai-md th { background: var(--bg-softer); font-weight: 600; white-space: nowrap; }
+.ai-md tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-softer) 45%, transparent); }

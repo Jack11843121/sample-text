@@ -271,6 +271,58 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         results['aiUndoFile'] = 'deleted=true'
       }
     }
+    // 拒绝审批：create_file → 弹审批 → 点「拒绝」→ 文件应不创建
+    const rejectedFile = join(tmpdir(), 'agent-e2e-rejected-' + Date.now() + '.txt')
+    await ck('aiReject', `(async()=>{
+      const ta = document.querySelector('.ai-chat-input')
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
+      setter.call(ta, '用 create_file 工具新建文件 ${rejectedFile}，内容是 should-not-exist')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise(r=>setTimeout(r,250))
+      document.querySelector('.ai-chat-send').click()
+      await new Promise(r=>setTimeout(r,16000))
+      const reject = document.querySelector('.ai-tool-actions .ai-copy')
+      const shown = !!reject
+      if (reject) reject.click()
+      return 'rejectShown='+shown
+    })()`)
+    await new Promise((r) => setTimeout(r, 2000))
+    {
+      const fsp = await import('fs/promises')
+      try {
+        await fsp.access(rejectedFile)
+        results['aiRejectFile'] = 'created=true(BUG!)'
+      } catch {
+        results['aiRejectFile'] = 'not-created=true'
+      }
+    }
+    // 自动执行：切 ⚡自动执行 → create_file 不弹审批直接建
+    const autoFile = join(tmpdir(), 'agent-e2e-auto-' + Date.now() + '.txt')
+    await ck('aiAutoApprove', `(async()=>{
+      const toggle = [...document.querySelectorAll('.ai-chat-clear')].find(b => (b.textContent||'').includes('逐条确认') || (b.textContent||'').includes('自动执行'))
+      const hadToggle = !!toggle
+      if (toggle && (toggle.textContent||'').includes('逐条确认')) toggle.click()
+      await new Promise(r=>setTimeout(r,300))
+      const ta = document.querySelector('.ai-chat-input')
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
+      setter.call(ta, '用 create_file 工具新建文件 ${autoFile}，内容是 auto-approved')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise(r=>setTimeout(r,250))
+      document.querySelector('.ai-chat-send').click()
+      await new Promise(r=>setTimeout(r,18000))
+      const approve = document.querySelector('.ai-tool-actions .ai-apply')
+      return 'toggle='+hadToggle+' approveCardShown='+!!approve
+    })()`)
+    await new Promise((r) => setTimeout(r, 1000))
+    {
+      const fsp = await import('fs/promises')
+      try {
+        const c = await fsp.readFile(autoFile, 'utf8')
+        results['aiAutoFile'] = 'created=true content=' + c.trim().slice(0, 20)
+      } catch {
+        results['aiAutoFile'] = 'created=false'
+      }
+    }
     // 文件监视专项测试：真实建目录→挂载→新增文件→验证渲染层收到 FS_CHANGED
     const watchDir = join(tmpdir(), 'st-watch-' + Date.now())
     {

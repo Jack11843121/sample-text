@@ -261,6 +261,8 @@ interface ToolCallResult {
 /** 一次非流式 chat.completions 调用，返回正文与 tool_calls（agent 循环用） */
 export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: ToolDef[]): Promise<ToolCallResult> {
   const base = cfg.baseURL.replace(/\/+$/, '')
+  // OpenAI function-calling 标准格式：tools 每项需 { type: 'function', function: {...} }
+  const wireTools = tools.map((t) => ({ type: 'function', function: t }))
   const res = await fetchWithTimeout(
     base + '/chat/completions',
     {
@@ -269,7 +271,7 @@ export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: T
       body: JSON.stringify({
         model: cfg.chatModel,
         messages,
-        tools,
+        tools: wireTools,
         temperature: cfg.temperature,
         max_tokens: cfg.maxTokens
       })

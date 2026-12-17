@@ -6,6 +6,7 @@ import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
+import { spawn } from 'child_process'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
 const MAIN_T0 = Date.now()
@@ -19,6 +20,26 @@ function logStage(name: string): void {
   }
 }
 logStage('process-start')
+
+// 原生启动窗口：macOS 上把窗口显示提前到「进程启动瞬间」，避开 Electron whenReady 的延迟
+let splashChild: ReturnType<typeof spawn> | null = null
+function launchNativeSplash(): void {
+  if (HEADLESS || process.platform !== 'darwin') return
+  try {
+    const exe = app.isPackaged
+      ? join(process.resourcesPath, 'native-splash', 'sample-text-splash')
+      : join(__dirname, '../../build/native-splash/sample-text-splash')
+    splashChild = spawn(exe, [], { stdio: 'ignore' })
+  } catch {
+    /* 忽略，回退到 Electron 自身启动 */
+  }
+}
+function killNativeSplash(): void {
+  if (splashChild && !splashChild.killed) {
+    try { splashChild.kill() } catch { /* 忽略 */ }
+  }
+  splashChild = null
+}
 
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
@@ -52,6 +73,7 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
+  launchNativeSplash()
   let mainWindow: BrowserWindow | null = null
   const pendingOpenPaths: string[] = []
 
@@ -89,13 +111,6 @@ if (!gotLock) {
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
 
-    // 慢机器兜底：主窗口 400ms 内没就绪才弹启动窗口(快机器<400ms 就不闪)，慢机器有加载反馈
-    if (!HEADLESS) {
-      splashTimer = setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) createSplash()
-      }, 400)
-    }
-
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)
     }
@@ -121,48 +136,6 @@ if (!gotLock) {
   })
 }
 
-let splashWin: BrowserWindow | null = null
-let splashTimer: ReturnType<typeof setTimeout> | null = null
-
-function createSplash(): void {
-  if (splashWin) return
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:#1e1e1e;font-family:-apple-system,'PingFang SC',sans-serif;user-select:none;-webkit-app-region:no-drag}
-.box{display:flex;flex-direction:column;align-items:center;gap:16px}
-.logo{font-size:34px;font-weight:700;color:#f8f8f2;letter-spacing:1px}
-.dot{width:22px;height:22px;border:2px solid #444;border-top-color:#66d9ef;border-radius:50%;animation:r .8s linear infinite}
-@keyframes r{to{transform:rotate(360deg)}}
-</style></head><body><div class="box"><div class="logo">📝 智能文本</div><div class="dot"></div></div></body></html>`
-  splashWin = new BrowserWindow({
-    width: 340,
-    height: 200,
-    frame: false,
-    transparent: false,
-    backgroundColor: '#1e1e1e',
-    resizable: false,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: true,
-    center: true,
-    show: true
-  })
-  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-  splashWin.on('closed', () => {
-    splashWin = null
-  })
-}
-
-function destroySplash(): void {
-  if (splashTimer) {
-    clearTimeout(splashTimer)
-    splashTimer = null
-  }
-  if (splashWin && !splashWin.isDestroyed()) {
-    splashWin.close()
-  }
-  splashWin = null
-}
-
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
@@ -185,7 +158,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    destroySplash()
+    killNativeSplash()
     if (!HEADLESS) win.show()
   })
   win.webContents.once('did-finish-load', () => {

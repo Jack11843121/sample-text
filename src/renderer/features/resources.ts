@@ -7,17 +7,22 @@ import {
   bindEditorAccessor
 } from './completions'
 import { parseSublimeColorScheme, parseTmTheme, registerScheme, addSchemeEntry } from './themes'
-import { registerTextMateGrammar, warmTextMate } from '../editor/textmate'
 import { getFocusedEditor } from '../editor/session'
 
 const api = window.sampleText
+
+// 懒加载 textmate 引擎（它拉 vscode-textmate + vscode-oniguruma 约 2MB，启动不需要）
+let textMateModule: Promise<typeof import('../editor/textmate')> | null = null
+function loadTextMate(): Promise<typeof import('../editor/textmate')> {
+  if (!textMateModule) textMateModule = import('../editor/textmate')
+  return textMateModule
+}
 
 /** 启动时扫描 Packages 目录，加载 snippet/completions/配色方案/TextMate 语法 */
 export async function loadPackageResources(): Promise<void> {
   bindEditorAccessor(() => getFocusedEditor())
   addSchemeEntry('sample-text-dark', true)
   addSchemeEntry('sample-text-light', false)
-  warmTextMate()
   try {
     const resources = await api.scanPackageResources([
       '.sublime-snippet',
@@ -50,8 +55,12 @@ export async function loadPackageResources(): Promise<void> {
         tmFiles.push(raw.content)
       }
     }
-    for (const content of tmFiles) {
-      loadTextMateGrammar(content)
+    if (tmFiles.length > 0) {
+      const tm = await loadTextMate()
+      tm.warmTextMate()
+      for (const content of tmFiles) {
+        registerTextMateGrammarFromContent(tm, content)
+      }
     }
   } catch (err) {
     console.warn('[resources] 加载包资源失败', err)
@@ -60,11 +69,11 @@ export async function loadPackageResources(): Promise<void> {
 }
 
 /** 解析 .tmLanguage(JSON) 并注册到 TextMate 引擎 */
-function loadTextMateGrammar(content: string): void {
+function registerTextMateGrammarFromContent(tm: typeof import('../editor/textmate'), content: string): void {
   try {
     const obj = JSON.parse(content) as { scopeName?: string; fileTypes?: string[] }
     if (!obj.scopeName) return
-    registerTextMateGrammar(obj.fileTypes ?? [], obj.scopeName, content)
+    tm.registerTextMateGrammar(obj.fileTypes ?? [], obj.scopeName, content)
   } catch {
     // plist 格式的 .tmLanguage 暂不支持
   }

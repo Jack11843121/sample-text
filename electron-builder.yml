@@ -11,6 +11,9 @@ publish:
 files:
   - out/**/*
   - package.json
+extraResources:
+  - from: build/native-splash
+    to: native-splash
 asar: true
 asarUnpack:
   - node_modules/vscode-oniguruma/**/*

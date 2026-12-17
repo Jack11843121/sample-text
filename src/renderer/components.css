@@ -735,8 +735,8 @@
 
 /* ---- AI 聊天面板 ---- */
 .ai-chat {
-  position: absolute; right: 0; top: 0; bottom: 24px; width: 380px; max-width: 45vw;
-  border-left: 1px solid var(--border); background: var(--bg-soft);
+  position: absolute; left: 0; right: 0; bottom: 24px; height: 300px;
+  border-top: 1px solid var(--border); background: var(--bg-soft);
   display: flex; flex-direction: column; z-index: 80;
 }
 .ai-chat-head {
@@ -913,3 +913,13 @@
   border: none; background: transparent; padding: 0 6px; font-family: inherit;
 }
 .status-ai:hover { text-decoration: underline; }
+
+/* ---- 欢迎页（启动时不建编辑器，秒开） ---- */
+.welcome {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); user-select: none;
+}
+.welcome-box { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.welcome-logo { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
+.welcome-sub { color: var(--fg-dim); font-size: 13px; }
+.welcome-actions { display: flex; gap: 10px; margin-top: 8px; }

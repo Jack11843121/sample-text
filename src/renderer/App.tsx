@@ -40,8 +40,20 @@ api.on(IPC.APP_OPEN_FILE, (paths) => {
 })
 
 function Welcome() {
-  // Sublime 风格：无欢迎页，空态即空白画布（通常因启动自动新建文件而不可见）
-  return <div className="welcome" />
+  // 启动时只出这个轻量欢迎页（不创建 Monaco 编辑器），点按钮/开文件才真正建编辑器 → 启动飞快
+  return (
+    <div className="welcome">
+      <div className="welcome-box">
+        <div className="welcome-logo">📝 智能文本</div>
+        <div className="welcome-sub">轻量本地编辑器 + AI 个人智能体</div>
+        <div className="welcome-actions">
+          <button className="btn-primary" onClick={() => store.newUntitled()}>＋ 新建文件</button>
+          <button className="btn-ghost" onClick={() => runCommand('open_folder_dialog')}>📂 打开文件夹</button>
+          <button className="btn-ghost" onClick={() => store.toggleAiChat()}>🤖 AI 助手</button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function App() {
@@ -55,9 +67,7 @@ export default function App() {
     document.documentElement.dataset.platform = window.sampleText.platform
     void api.settingsGet().then((user) => store.setUserSettings(user))
 
-    void restoreWorkspace().then(() => {
-      if (store.getState().tabOrder.length === 0) store.newUntitled()
-    })
+    void restoreWorkspace()
     void restoreChatHistory()
 
     // 默认强制深色（Sublime 深色系），不跟随系统浅色

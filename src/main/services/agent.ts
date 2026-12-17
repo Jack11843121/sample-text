@@ -1,6 +1,6 @@
 import type { AgentEvent, AiMessage } from '@shared/types'
 import { getAiConfig, isAiConfigured, chatWithTools, getAgentModel, getAgentFallbackModel, type ToolDef } from './ai'
-import { readFile, writeFile, readDir, deletePath, existsOk } from './filesystem'
+import { readFile, writeFile, readDir, deletePath, existsOk, statInfo } from './filesystem'
 import { findInFiles } from './search'
 import { addMemoryFact, searchMemoryFacts } from './memory'
 import { replaceAgentTasks } from './tasks'
@@ -149,13 +149,21 @@ export async function undoAgent(reqId: string): Promise<string> {
 async function executeTool(reqId: string, name: string, args: Record<string, unknown>): Promise<string> {
   try {
     if (name === 'read_file') {
-      const r = await readFile(String(args.path ?? ''))
+      const p = String(args.path ?? '')
+      const st = await statInfo(p)
+      if (!st.exists) return '（路径不存在：' + p + '）'
+      if (st.isDirectory) return '（这是一个目录，不是文件，请用 list_dir 查看其内容）'
+      const r = await readFile(p)
       return r.content ? truncate(r.content, 8000) : '（空文件）'
     }
     if (name === 'list_dir') {
-      const items = await readDir(String(args.path ?? ''))
+      const p = String(args.path ?? '')
+      const st = await statInfo(p)
+      if (!st.exists) return '（路径不存在：' + p + '）'
+      if (!st.isDirectory) return '（这是一个文件，不是目录：' + p + '）'
+      const items = await readDir(p)
       const lines = items.slice(0, 200).map((n) => n.name + (n.isDirectory ? '/' : ''))
-      return lines.length ? lines.join('\n') : '（目录为空或不存在）'
+      return lines.length ? lines.join('\n') : '（目录为空）'
     }
     if (name === 'search_files') {
       const hits = await findInFiles([String(args.path ?? '')], { query: String(args.query ?? '') })

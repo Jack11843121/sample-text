@@ -63,6 +63,7 @@ export default function App() {
 
   // 初始化：键位 + 设置 + 主题 + 恢复上次会话（无则新建空文件，Sublime 行为）
   useEffect(() => {
+    ;(window as unknown as { __tMount: number }).__tMount = performance.now()
     setKeybindings(DEFAULT_KEYBINDINGS)
     document.documentElement.dataset.platform = window.sampleText.platform
     void api.settingsGet().then((user) => store.setUserSettings(user))

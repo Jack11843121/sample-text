@@ -207,6 +207,7 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
   win.webContents.once('did-finish-load', async () => {
     const results: Record<string, unknown> = {}
     results['loadMs'] = Date.now() - MAIN_T0
+    results['uptimeMs'] = Math.round(process.uptime() * 1000)
     await new Promise((r) => setTimeout(r, 2500))
     const ck = async (name: string, expr: string) => {
       try {
@@ -215,6 +216,8 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         results[name] = 'ERR:' + String((e as Error).message)
       }
     }
+    // 渲染层真实耗时：bundle 执行到 React 挂载
+    await ck('renderMs', `(window.__t0 && window.__tMount) ? Math.round(window.__tMount - window.__t0) : -1`)
     await ck('api', 'typeof window.sampleText')
     await ck('rootChildren', 'document.getElementById("root") ? document.getElementById("root").children.length : -1')
     await ck('settingsGet', 'window.sampleText.settingsGet().then(()=>"resolve").catch(e=>"REJECT:"+e.message)')

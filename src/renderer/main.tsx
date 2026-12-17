@@ -9,6 +9,8 @@ import { loadPackageResources } from './features/resources'
 import { loadPlugins } from './plugins/host'
 import App from './App'
 
+;(window as unknown as { __t0: number }).__t0 = performance.now()
+
 initKeyboard()
 void loadPackageResources()
 void loadPlugins()

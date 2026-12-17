@@ -13,6 +13,7 @@ import type {
   MemoryFact,
   AgentTask,
   AgentToolDef,
+  Delegation,
   SampleTextApi,
   OpenDialogResult,
   PackageMeta,
@@ -89,6 +90,9 @@ const api: SampleTextApi = {
   saveChatHistory: (messages: unknown[]) => invoke<void>('history.save', messages),
   listAgentTasks: () => invoke<AgentTask[]>('tasks.list'),
   updateAgentTasks: (items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]) => invoke<AgentTask[]>('tasks.update', items),
+  enqueueDelegation: (goal: string, autoApprove: boolean) => invoke<Delegation>('delegation.enqueue', { goal, autoApprove }),
+  listDelegations: () => invoke<Delegation[]>('delegation.list'),
+  cancelDelegation: (id: string) => invoke<void>('delegation.cancel', id),
   resolveMarkdownImages: (html: string, filePath: string) =>
     invoke<MarkdownImagesResult>('markdown.images', html, filePath),
   watchProjectPaths: (paths: string[]) => invoke<void>('project.watch', paths),

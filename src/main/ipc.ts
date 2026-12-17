@@ -26,6 +26,7 @@ import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/
 import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/memory'
 import { loadChatHistory, saveChatHistory } from './services/history'
 import { listAgentTasks, replaceAgentTasks } from './services/tasks'
+import { enqueueDelegation, listDelegations, cancelDelegation } from './services/delegation'
 import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs, type AgentToolDef } from '@shared/types'
 import type { FSWatcher } from 'chokidar'
@@ -193,6 +194,9 @@ export function registerIpc(window: BrowserWindow): void {
   handle('history.save', (messages: unknown[]) => saveChatHistory(messages))
   handle('tasks.list', () => listAgentTasks())
   handle('tasks.update', (items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]) => replaceAgentTasks(items))
+  handle('delegation.enqueue', (payload: { goal: string; autoApprove: boolean }) => enqueueDelegation(payload.goal, payload.autoApprove))
+  handle('delegation.list', () => listDelegations())
+  handle('delegation.cancel', (id: string) => cancelDelegation(id))
   handle('ai.complete', async (args: AiCompleteArgs) => {
     const text = await complete(args.prompt, {
       model: args.model,

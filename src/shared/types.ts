@@ -146,6 +146,17 @@ export interface AgentToolDef {
   parameters: Record<string, unknown>
 }
 
+/** 委派任务（后台队列） */
+export interface Delegation {
+  id: string
+  goal: string
+  status: 'queued' | 'running' | 'done' | 'error'
+  result?: string
+  error?: string
+  createdAt: number
+  updatedAt: number
+}
+
 export interface BuildResultMatch {
   file?: string
   line?: number
@@ -351,6 +362,9 @@ export interface SampleTextApi {
   saveChatHistory(messages: unknown[]): Promise<void>
   listAgentTasks(): Promise<AgentTask[]>
   updateAgentTasks(items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]): Promise<AgentTask[]>
+  enqueueDelegation(goal: string, autoApprove: boolean): Promise<Delegation>
+  listDelegations(): Promise<Delegation[]>
+  cancelDelegation(id: string): Promise<void>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
   resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>

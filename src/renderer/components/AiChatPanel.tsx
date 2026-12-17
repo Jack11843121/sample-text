@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, subscribeChat } from '../features/ai'
-import type { AgentTask, MemoryFact } from '@shared/types'
+import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
 
 const api = window.sampleText
 
@@ -27,6 +27,9 @@ export function AiChatPanel() {
   const [memInput, setMemInput] = useState('')
   const [showTasks, setShowTasks] = useState(false)
   const [tasks, setTasks] = useState<AgentTask[]>([])
+  const [showDeleg, setShowDeleg] = useState(false)
+  const [delegs, setDelegs] = useState<Delegation[]>([])
+  const [delegInput, setDelegInput] = useState('')
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -66,6 +69,18 @@ export function AiChatPanel() {
     setShowTasks(next)
     if (next) loadTasks()
   }
+  function loadDelegs(): void {
+    void api.listDelegations().then(setDelegs).catch(() => {})
+  }
+  function toggleDeleg(): void {
+    const next = !showDeleg
+    setShowDeleg(next)
+    if (next) loadDelegs()
+  }
+  useEffect(() => {
+    if (showDeleg) loadDelegs()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showDeleg, messages])
   useEffect(() => {
     if (showTasks) loadTasks()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,6 +95,7 @@ export function AiChatPanel() {
           <button className={auto ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="开启后 Agent 改文件/跑命令不再逐条询问（仍可撤销）" onClick={() => setAgentAutoApprove(!auto)}>
             {auto ? '⚡ 自动执行' : '🖐 逐条确认'}
           </button>
+          <button className="ai-chat-clear" onClick={toggleDeleg}>🎯 委派</button>
           <button className="ai-chat-clear" onClick={toggleTasks}>📋 任务</button>
           <button className="ai-chat-clear" onClick={toggleMemory}>🧠 记忆</button>
           <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>
@@ -89,6 +105,38 @@ export function AiChatPanel() {
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
       </div>
+      {showDeleg ? (
+        <div className="ai-memory">
+          <div className="ai-memory-head">🎯 委派任务（后台排队执行，不阻塞聊天）</div>
+          <div className="ai-memory-list">
+            {delegs.length === 0 ? (
+              <div className="ai-memory-empty">还没委派任务。下面输入一个目标，agent 会后台执行并在完成时通知你。</div>
+            ) : delegs.map((d) => {
+              const icon = d.status === 'queued' ? '⏳' : d.status === 'running' ? '⏱️' : d.status === 'done' ? '✅' : '❌'
+              return (
+                <div key={d.id} className="ai-memory-item">
+                  <span style={{ fontSize: 13 }}>{icon}</span>
+                  <span className="ai-memory-text">{d.goal}{d.error ? <span style={{ color: '#e05353' }}> {d.error}</span> : null}</span>
+                  {d.status === 'queued' ? <button className="ai-close" onClick={() => void api.cancelDelegation(d.id).then(loadDelegs)}>×</button> : null}
+                </div>
+              )
+            })}
+          </div>
+          <div className="ai-memory-inputrow">
+            <input
+              className="ai-input"
+              placeholder="委派一个目标，回车执行（如：把项目里所有 TODO 整理成 TODO.md）…"
+              value={delegInput}
+              onChange={(e) => setDelegInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && delegInput.trim()) {
+                  void api.enqueueDelegation(delegInput.trim(), auto).then(() => { setDelegInput(''); loadDelegs() })
+                }
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       {showTasks ? (
         <div className="ai-memory">
           <div className="ai-memory-head">📋 任务清单（agent 做多步任务会自动列计划）</div>

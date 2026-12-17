@@ -1,8 +1,10 @@
 import { app, BrowserWindow, Menu, shell, session } from 'electron'
 import { join } from 'path'
 import { tmpdir } from 'os'
+import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
+import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
@@ -264,6 +266,33 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     win.webContents.send(IPC.APP_OPEN_FILE, [openTest])
     await new Promise((r) => setTimeout(r, 900))
     await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length`)
+    // —— 真实 agent 冒烟：本机若已配置 AI key，用「真实 app 代码 + 真实模型」跑一遍 ——
+    try {
+      const realSettingsPath = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')
+      const realRaw = readFileSync(realSettingsPath, 'utf8')
+      const realCfg = JSON.parse(realRaw) as { ai?: { apiKey?: string } }
+      if (realCfg?.ai?.apiKey) {
+        const targetDir = join(app.getPath('userData'), 'sample-text')
+        mkdirSync(targetDir, { recursive: true })
+        writeFileSync(join(targetDir, 'settings.json'), realRaw)
+        await new Promise<void>((resolve) => {
+          let toolCalls = 0
+          startAgent(
+            'selftest-real-agent',
+            [{ role: 'user', content: '请用 list_dir 工具列出 /tmp 目录，然后用一句话告诉我里面大致有哪些内容' }],
+            true,
+            [],
+            (ev) => { if (ev.type === 'tool_call') toolCalls++ },
+            (text) => { results['realAgent'] = 'toolCalls=' + toolCalls + ' answer=' + String(text || '').slice(0, 70).replace(/\n/g, ' '); resolve() },
+            (err) => { results['realAgent'] = 'ERR:' + String(err).slice(0, 90); resolve() }
+          )
+        })
+      } else {
+        results['realAgent'] = 'no-api-key'
+      }
+    } catch (e) {
+      results['realAgent'] = 'skip:' + String((e as Error).message).slice(0, 80)
+    }
     console.log('SELFTEST=' + JSON.stringify(results))
     app.quit()
     setTimeout(() => app.exit(0), 3000)

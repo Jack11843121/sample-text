@@ -128,25 +128,25 @@ function createSplash(): void {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:#17181c;font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-app-region:no-drag}
-.wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
-.logo{display:flex;align-items:center;gap:10px}
-.logo .mark{font-size:32px}
-.logo .name{font-size:23px;font-weight:600;color:#f2f3f5;letter-spacing:1px}
-.stage{font-size:13px;color:#9aa0a8;min-height:18px}
-.bar{width:232px;height:5px;background:#2b2e34;border-radius:3px;overflow:hidden}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:22px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{font-size:36px}
+.logo .name{font-size:27px;font-weight:600;color:#f2f3f5;letter-spacing:1px}
+.stage{font-size:14px;color:#9aa0a8;min-height:20px}
+.bar{width:300px;height:6px;background:#2b2e34;border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#5b8cff,#8a63ff);border-radius:3px;transition:width .35s cubic-bezier(.4,0,.2,1)}
-.pct{font-size:12px;color:#6f757e}
+.pct{font-size:13px;color:#6f757e}
 </style></head><body>
 <div class="wrap">
-  <div class="logo"><span class="mark">📝</span><span class="name">智能文本</span></div>
+  <div class="logo"><span class="mark">📝</span><span class="name">sample-text</span></div>
   <div class="stage" id="stage">正在启动…</div>
   <div class="bar"><i id="bar"></i></div>
   <div class="pct" id="pct">0%</div>
 </div>
 </body></html>`
   splashWin = new BrowserWindow({
-    width: 380,
-    height: 230,
+    width: 480,
+    height: 300,
     frame: false,
     transparent: false,
     backgroundColor: '#17181c',

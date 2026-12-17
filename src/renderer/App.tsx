@@ -44,7 +44,7 @@ function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-box">
-        <div className="welcome-logo">📝 智能文本</div>
+        <div className="welcome-logo">📝 sample-text</div>
         <div className="welcome-sub">轻量本地编辑器 + AI 个人智能体</div>
         <div className="welcome-actions">
           <button className="btn-primary" onClick={() => store.newUntitled()}>＋ 新建文件</button>

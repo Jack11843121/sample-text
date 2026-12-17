@@ -232,6 +232,13 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       const after = await window.sampleText.memoryList()
       return 'add=' + ok + ' remove=' + !after.some((x) => x.id === f.id)
     })()`)
+    await ck('historyCrud', `(async()=>{
+      await window.sampleText.saveChatHistory([{role:'user',content:'自检'},{role:'assistant',content:'ok'}])
+      const arr = await window.sampleText.loadChatHistory()
+      const ok = arr.length === 2 && arr[0].role === 'user'
+      await window.sampleText.saveChatHistory([])
+      return 'ok=' + ok
+    })()`)
     // Markdown 本地图片解析冒烟
     const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
     {

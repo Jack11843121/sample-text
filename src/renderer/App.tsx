@@ -13,6 +13,7 @@ import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
 import { SettingsPanel } from './components/SettingsPanel'
 import { TextPromptModal } from './components/TextPromptModal'
 import './features/ai'
+import { restoreChatHistory } from './features/ai'
 import './features/rename'
 import { initDiagnostics } from './features/diagnostics'
 import { openFile, reloadFile, refreshGitState, restoreWorkspace, persistWorkspace, saveAll } from './io'
@@ -57,6 +58,7 @@ export default function App() {
     void restoreWorkspace().then(() => {
       if (store.getState().tabOrder.length === 0) store.newUntitled()
     })
+    void restoreChatHistory()
 
     // 默认强制深色（Sublime 深色系），不跟随系统浅色
     store.setThemeBase('dark')

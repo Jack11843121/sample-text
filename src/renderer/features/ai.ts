@@ -35,8 +35,16 @@ let lastAgentReqId = ''
 let agentUndoable = false
 const WRITE_TOOLS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file'])
 const chatListeners = new Set<() => void>()
+let saveTimer: ReturnType<typeof setTimeout> | null = null
 function notifyChat(): void {
   for (const l of chatListeners) l()
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    const slim = chatMessages
+      .filter((m) => m.content || m.error)
+      .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning, tools: m.tools, error: m.error }))
+    void api.saveChatHistory(slim).catch(() => {})
+  }, 400)
 }
 export function subscribeChat(l: () => void): () => void {
   chatListeners.add(l)
@@ -70,6 +78,29 @@ export async function doAgentUndo(): Promise<void> {
 export function clearChat(): void {
   chatMessages = []
   chatBusy = false
+  notifyChat()
+}
+
+/** 启动时恢复上次会话历史 */
+export async function restoreChatHistory(): Promise<void> {
+  const arr = await api.loadChatHistory().catch(() => [])
+  if (!Array.isArray(arr) || arr.length === 0) return
+  const next: ChatMsg[] = []
+  for (const raw of arr) {
+    const m = raw as { role?: string; content?: string; reasoning?: string; tools?: ToolStep[]; error?: boolean }
+    if (!m.content && !m.error) continue
+    next.push({
+      id: ++msgSeq,
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.content ?? '',
+      reasoning: m.reasoning,
+      tools: m.tools,
+      error: m.error,
+      busy: false
+    })
+  }
+  if (next.length === 0) return
+  chatMessages = next
   notifyChat()
 }
 

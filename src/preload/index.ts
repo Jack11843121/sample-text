@@ -82,6 +82,8 @@ const api: SampleTextApi = {
   memoryList: () => invoke<MemoryFact[]>('memory.list'),
   memoryAdd: (text: string) => invoke<MemoryFact>('memory.add', text),
   memoryRemove: (id: string) => invoke<void>('memory.remove', id),
+  loadChatHistory: () => invoke<unknown[]>('history.load'),
+  saveChatHistory: (messages: unknown[]) => invoke<void>('history.save', messages),
   resolveMarkdownImages: (html: string, filePath: string) =>
     invoke<MarkdownImagesResult>('markdown.images', html, filePath),
   watchProjectPaths: (paths: string[]) => invoke<void>('project.watch', paths),

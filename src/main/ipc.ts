@@ -24,6 +24,7 @@ import { readWorkspace, writeWorkspace } from './services/workspace'
 import { startChat, cancelChat, complete } from './services/ai'
 import { startAgent, cancelAgent, resolveApproval, undoAgent } from './services/agent'
 import { listMemoryFacts, addMemoryFact, removeMemoryFact } from './services/memory'
+import { loadChatHistory, saveChatHistory } from './services/history'
 import { resolveMarkdownImages } from './services/markdown'
 import { IPC, type BuildResult, type BuildSystem, type SettingsDict, type GitState, type SearchOptions, type WorkspaceState, type AiMessage, type AiCompleteArgs } from '@shared/types'
 import type { FSWatcher } from 'chokidar'
@@ -166,6 +167,8 @@ export function registerIpc(window: BrowserWindow): void {
   handle('memory.list', () => listMemoryFacts())
   handle('memory.add', (text: string) => addMemoryFact(text))
   handle('memory.remove', (id: string) => removeMemoryFact(id))
+  handle('history.load', () => loadChatHistory())
+  handle('history.save', (messages: unknown[]) => saveChatHistory(messages))
   handle('ai.complete', async (args: AiCompleteArgs) => {
     const text = await complete(args.prompt, {
       model: args.model,

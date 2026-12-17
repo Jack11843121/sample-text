@@ -5,8 +5,19 @@ import { findInFiles } from './search'
 import { addMemoryFact, searchMemoryFacts } from './memory'
 import { exec } from 'child_process'
 import { promisify } from 'util'
+import { Notification } from 'electron'
 
 const execAsync = promisify(exec)
+
+function notify(title: string, body: string): void {
+  try {
+    if (Notification.isSupported()) {
+      new Notification({ title: '智能文本 · ' + title, body: body.slice(0, 120) }).show()
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 const TOOLS: ToolDef[] = [
   {
@@ -265,11 +276,14 @@ export function startAgent(
         const text = r.content ?? ''
         onEvent({ type: 'delta', text })
         onDone(text)
+        notify('Agent 完成', text)
         return
       }
       onDone('（已达到最大工具轮数，已停止）')
     } catch (e) {
-      onError(String((e as Error).message ?? e))
+      const msg = String((e as Error).message ?? e)
+      onError(msg)
+      notify('Agent 出错', msg)
     } finally {
       pending.delete(reqId)
     }

@@ -332,6 +332,8 @@ export interface SampleTextApi {
   memoryList(): Promise<MemoryFact[]>
   memoryAdd(text: string): Promise<MemoryFact>
   memoryRemove(id: string): Promise<void>
+  loadChatHistory(): Promise<unknown[]>
+  saveChatHistory(messages: unknown[]): Promise<void>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
   resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>

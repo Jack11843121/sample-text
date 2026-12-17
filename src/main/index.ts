@@ -188,19 +188,8 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         return 'palette='+!!document.querySelector('.palette')+' input='+!!document.querySelector('.palette-input')
       })()`
     )
-    // AI 助手入口冒烟：先经菜单命令路径(与按钮同路径)验证命令+面板，再验快捷键
-    win.webContents.send(IPC.MENU_COMMAND, { command: 'show_ai_chat' })
-    await new Promise((r) => setTimeout(r, 400))
-    await ck('aiChatPanel', `'open='+!!document.querySelector('.ai-chat')+' title='+(document.querySelector('.ai-chat-title')?.textContent||'')`)
-    // 关闭再经快捷键 Cmd+Alt+L 打开，验证键位
-    win.webContents.send(IPC.MENU_COMMAND, { command: 'show_ai_chat' })
-    await new Promise((r) => setTimeout(r, 200))
-    await ck('aiChatKey', `(async()=>{
-        const meta = window.sampleText.platform==='darwin'
-        window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',altKey:true,metaKey:meta,ctrlKey:!meta,bubbles:true,cancelable:true}))
-        await new Promise(r=>setTimeout(r,300))
-        return 'open='+!!document.querySelector('.ai-chat')
-      })()`)
+    // AI 助手默认打开（无入口/无切换），直接验证面板存在
+    await ck('aiChatPanel', `'open='+!!document.querySelector('.ai-chat')`)
     // AI 面板端到端：真实输入框打字 → 点发送 → agent 调工具 → 面板渲染工具卡片
     try {
       const home = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')

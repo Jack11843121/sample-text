@@ -12,7 +12,6 @@ import { AiChatPanel } from './components/AiChatPanel'
 import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
 import { SettingsPanel } from './components/SettingsPanel'
 import { TextPromptModal } from './components/TextPromptModal'
-import { AgentManagerPanel } from './components/AgentManagerPanel'
 import './features/ai'
 import { restoreChatHistory } from './features/ai'
 import './features/rename'
@@ -198,7 +197,6 @@ export default function App() {
       <CommandPalette />
       <AiInlineModal />
       <AiChatPanel />
-      <AgentManagerPanel />
       <OutlinePanel />
       <SettingsPanel />
       <TextPromptModal />

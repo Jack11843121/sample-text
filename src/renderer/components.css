@@ -936,3 +936,6 @@
 .am-tab.active { background: var(--bg-input); color: var(--fg); font-weight: 600; }
 .am-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; }
 .am-inputrow { display: flex; margin-top: 4px; }
+
+/* ---- AI 面板内嵌工具箱 ---- */
+.ai-toolbox { flex: 1; display: flex; flex-direction: column; min-height: 0; }

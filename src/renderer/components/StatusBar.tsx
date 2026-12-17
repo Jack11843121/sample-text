@@ -33,12 +33,6 @@ export function StatusBar() {
 
   return (
     <footer className="statusbar">
-      <button className="status-item status-ai" title="打开 AI 助手（聊天 / Agent）· Cmd⌥L" onClick={() => store.toggleAiChat()}>
-        <span className="status-ico">🤖</span>智能助手
-      </button>
-      <button className="status-item status-ai" title="Agent 工具箱（记忆 / 任务 / 委派 / 同步）" onClick={() => store.setAgentManagerOpen(true)}>
-        <span className="status-ico">🧰</span>工具箱
-      </button>
       <div className="status-item">行 {line}, 列 {col}</div>
       {selCount > 1 ? <div className="status-item">{selCount} 个选择</div> : null}
       {sel && !sel.isEmpty() ? (

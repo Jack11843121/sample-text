@@ -43,7 +43,8 @@ let signalFile = "/tmp/sample-text-ready-" + String(getpid()) + ".ready"
 
 let task = Process()
 task.executableURL = URL(fileURLWithPath: electronPath)
-task.arguments = ["--splash-signal=" + signalFile]
+let launchTs = String(Int64(Date().timeIntervalSince1970 * 1000))
+task.arguments = ["--splash-signal=" + signalFile, "--launch-ts=" + launchTs]
 // 不等待，让 Electron 后台运行
 task.terminationHandler = { _ in }
 do {

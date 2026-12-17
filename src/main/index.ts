@@ -22,7 +22,12 @@ logStage('process-start')
 
 // 原生启动器通过 --splash-signal=<file> 传入就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
 const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
+// 启动器传入的「点击时刻」时间戳，用于计算真实全链路耗时
+const launchTs = Number(process.argv.find((a) => a.startsWith('--launch-ts='))?.slice('--launch-ts='.length) || 0)
 function signalSplashReady(): void {
+  if (launchTs) {
+    try { writeFileSync('/tmp/sample-text-startup.log', 'total-from-click=' + (Date.now() - launchTs) + 'ms\n', { flag: 'a' }) } catch { /* 忽略 */ }
+  }
   if (!splashSignal) return
   try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
 }

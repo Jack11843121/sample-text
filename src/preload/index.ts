@@ -76,7 +76,7 @@ const api: SampleTextApi = {
   aiChat: (reqId: string, messages: AiMessage[]) => invoke<void>('ai.chat', { reqId, messages }),
   aiCancel: (reqId: string) => invoke<void>('ai.cancel', reqId),
   aiComplete: (args: AiCompleteArgs) => invoke<AiCompleteResult>('ai.complete', args),
-  agentChat: (reqId: string, messages: AiMessage[]) => invoke<void>('agent.chat', { reqId, messages }),
+  agentChat: (reqId: string, messages: AiMessage[], autoApprove = false) => invoke<void>('agent.chat', { reqId, messages, autoApprove }),
   agentCancel: (reqId: string) => invoke<void>('agent.cancel', reqId),
   agentApprove: (approvalId: string, ok: boolean) => invoke<void>('agent.approve', { approvalId, ok }),
   agentUndo: (reqId: string) => invoke<string>('agent.undo', reqId),

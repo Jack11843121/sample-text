@@ -332,7 +332,7 @@ export interface SampleTextApi {
 
   // AI
   aiChat(reqId: string, messages: AiMessage[]): Promise<void>
-  agentChat(reqId: string, messages: AiMessage[]): Promise<void>
+  agentChat(reqId: string, messages: AiMessage[], autoApprove?: boolean): Promise<void>
   agentCancel(reqId: string): Promise<void>
   agentApprove(approvalId: string, ok: boolean): Promise<void>
   agentUndo(reqId: string): Promise<string>

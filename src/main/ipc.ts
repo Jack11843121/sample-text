@@ -149,10 +149,11 @@ export function registerIpc(window: BrowserWindow): void {
   handle('ai.cancel', (reqId: string) => {
     cancelChat(reqId)
   })
-  handle('agent.chat', (payload: { reqId: string; messages: AiMessage[] }) => {
+  handle('agent.chat', (payload: { reqId: string; messages: AiMessage[]; autoApprove?: boolean }) => {
     startAgent(
       payload.reqId,
       payload.messages,
+      payload.autoApprove ?? false,
       (ev) => send(IPC.AGENT_STREAM, { reqId: payload.reqId, ...ev }),
       (text) => send(IPC.AGENT_DONE, { reqId: payload.reqId, text }),
       (message) => send(IPC.AGENT_ERROR, { reqId: payload.reqId, message })

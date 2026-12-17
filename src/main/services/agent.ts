@@ -251,6 +251,7 @@ export function cancelAgent(reqId: string): void {
 export function startAgent(
   reqId: string,
   messages: AiMessage[],
+  autoApprove: boolean,
   onEvent: (ev: Omit<AgentEvent, 'reqId'>) => void,
   onDone: (text: string) => void,
   onError: (message: string) => void
@@ -289,7 +290,7 @@ export function startAgent(
             try { parsed = JSON.parse(t.arguments) as Record<string, unknown> } catch { /* keep {} */ }
 
             let result: string
-            if (DANGEROUS.has(t.name)) {
+            if (DANGEROUS.has(t.name) && !autoApprove) {
               const info = prepareTool(t.name, parsed)
               const ap = makeApproval()
               onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })

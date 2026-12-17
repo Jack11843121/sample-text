@@ -33,6 +33,7 @@ let msgSeq = 0
 let chatMode: 'chat' | 'agent' = 'agent'
 let lastAgentReqId = ''
 let agentUndoable = false
+let agentAutoApprove = false
 const WRITE_TOOLS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file'])
 const chatListeners = new Set<() => void>()
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -67,6 +68,13 @@ export function setChatMode(m: 'chat' | 'agent'): void {
 }
 export function isAgentUndoable(): boolean {
   return agentUndoable
+}
+export function isAgentAutoApprove(): boolean {
+  return agentAutoApprove
+}
+export function setAgentAutoApprove(v: boolean): void {
+  agentAutoApprove = v
+  notifyChat()
 }
 export async function doAgentUndo(): Promise<void> {
   if (!lastAgentReqId) return
@@ -536,7 +544,7 @@ export function sendAgentChat(text: string): void {
       .filter((m) => !m.busy && m.content && !m.error)
       .map((m) => ({ role: m.role, content: m.content }))
   ]
-  void api.agentChat(reqId, conv).catch((err) => {
+  void api.agentChat(reqId, conv, agentAutoApprove).catch((err) => {
     if (finished) return
     offStream(); offDone(); offErr()
     chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: '⚠️ ' + String((err as Error)?.message ?? err), busy: false, error: true } : m))

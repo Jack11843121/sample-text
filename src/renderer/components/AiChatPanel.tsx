@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
-import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
+import { clearChat, doAgentUndo, getChatMessages, getChatMode, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, sendChat, setAgentAutoApprove, setChatMode, subscribeChat } from '../features/ai'
 import type { AgentTask, MemoryFact } from '@shared/types'
 
 const api = window.sampleText
@@ -32,6 +32,7 @@ export function AiChatPanel() {
   const busy = isChatBusy()
   const mode = getChatMode()
   const undoable = isAgentUndoable()
+  const auto = isAgentAutoApprove()
 
   useMemo(() => {
     // 自动滚动到底部
@@ -76,6 +77,9 @@ export function AiChatPanel() {
         <span className="ai-chat-title">🤖 AI 助手</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           {undoable ? <button className="ai-chat-clear" onClick={() => void doAgentUndo()}>↩ 撤销改动</button> : null}
+          <button className={auto ? 'ai-chat-clear ai-auto-on' : 'ai-chat-clear'} title="开启后 Agent 改文件/跑命令不再逐条询问（仍可撤销）" onClick={() => setAgentAutoApprove(!auto)}>
+            {auto ? '⚡ 自动执行' : '🖐 逐条确认'}
+          </button>
           <button className="ai-chat-clear" onClick={toggleTasks}>📋 任务</button>
           <button className="ai-chat-clear" onClick={toggleMemory}>🧠 记忆</button>
           <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>

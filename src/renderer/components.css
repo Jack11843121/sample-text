@@ -903,3 +903,6 @@
 .ai-task-dot.pending { color: var(--fg-dim); }
 .ai-task-dot.in_progress { color: var(--accent); }
 .ai-task-dot.done { color: #67c23a; }
+
+/* ---- Agent 自动执行开关高亮 ---- */
+.ai-auto-on { color: #e6a23c !important; border-color: #e6a23c !important; font-weight: 700; }

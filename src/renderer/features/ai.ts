@@ -2,13 +2,19 @@ import * as monaco from 'monaco-editor'
 import { registerCommand, registerCommandMeta } from '../commands/registry'
 import { getFocusedEditor, getFocusedModel, getFocusedPath } from '../editor/session'
 import { store } from '../store'
-import { IPC, type AiMessage } from '@shared/types'
+import { IPC, type AiMessage, type AgentEvent } from '@shared/types'
 
 const api = window.sampleText
 
 // ---------------------------------------------------------------------------
 // 聊天状态（模块级，AiChatPanel 订阅）
 // ---------------------------------------------------------------------------
+export interface ToolStep {
+  name: string
+  args?: string
+  result?: string
+}
+
 export interface ChatMsg {
   id: number
   role: 'user' | 'assistant'
@@ -16,10 +22,12 @@ export interface ChatMsg {
   reasoning?: string
   busy?: boolean
   error?: boolean
+  tools?: ToolStep[]
 }
 let chatMessages: ChatMsg[] = []
 let chatBusy = false
 let msgSeq = 0
+let chatMode: 'chat' | 'agent' = 'agent'
 const chatListeners = new Set<() => void>()
 function notifyChat(): void {
   for (const l of chatListeners) l()
@@ -35,6 +43,13 @@ export function getChatMessages(): ChatMsg[] {
 }
 export function isChatBusy(): boolean {
   return chatBusy
+}
+export function getChatMode(): 'chat' | 'agent' {
+  return chatMode
+}
+export function setChatMode(m: 'chat' | 'agent'): void {
+  chatMode = m
+  notifyChat()
 }
 export function clearChat(): void {
   chatMessages = []
@@ -392,6 +407,83 @@ export function sendChat(text: string): void {
       notifyChat()
     }
   )
+}
+
+/** Agent 模式：主进程 ReAct 循环，调用只读工具（读文件/列目录/搜索），流式回传工具步骤与最终回答 */
+export function sendAgentChat(text: string): void {
+  const t = text.trim()
+  if (!t || chatBusy) return
+  const userMsg: ChatMsg = { id: ++msgSeq, role: 'user', content: t }
+  const asstMsg: ChatMsg = { id: ++msgSeq, role: 'assistant', content: '', busy: true, tools: [] }
+  chatMessages = [...chatMessages, userMsg, asstMsg]
+  chatBusy = true
+  notifyChat()
+
+  const path = getFocusedPath()
+  const editor = getFocusedEditor()
+  const model = getFocusedModel()
+  let ctx = ''
+  if (path) ctx += '\n当前文件/目录：' + path
+  if (editor && model) {
+    const sel = editor.getSelection()
+    if (sel && !sel.isEmpty()) {
+      ctx += '\n当前选中内容：\n```\n' + model.getValueInRange(sel).slice(0, 3000) + '\n```'
+    }
+  }
+
+  const reqId = 'agent-' + ++msgSeq + '-' + Date.now()
+  let finished = false
+  const offStream = api.on(IPC.AGENT_STREAM, (p) => {
+    const e = p as AgentEvent
+    if (e.reqId !== reqId) return
+    if (e.type === 'tool_call') {
+      chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, tools: [...(m.tools ?? []), { name: e.name ?? '', args: e.args }] } : m))
+      notifyChat()
+    } else if (e.type === 'tool_result') {
+      chatMessages = chatMessages.map((m) => {
+        if (m.id !== asstMsg.id) return m
+        const tools = (m.tools ?? []).map((tm) => (tm.name === e.name && !tm.result ? { ...tm, result: e.result } : tm))
+        return { ...m, tools }
+      })
+      notifyChat()
+    } else if (e.type === 'delta') {
+      chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: m.content + (e.text ?? '') } : m))
+      notifyChat()
+    }
+  })
+  const offDone = api.on(IPC.AGENT_DONE, (p) => {
+    const e = p as { reqId: string; text: string }
+    if (e.reqId !== reqId) return
+    finished = true
+    offStream(); offDone(); offErr()
+    chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: m.content || e.text, busy: false } : m))
+    chatBusy = false
+    notifyChat()
+  })
+  const offErr = api.on(IPC.AGENT_ERROR, (p) => {
+    const e = p as { reqId: string; message: string }
+    if (e.reqId !== reqId) return
+    finished = true
+    offStream(); offDone(); offErr()
+    chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: '⚠️ ' + e.message, busy: false, error: true } : m))
+    chatBusy = false
+    notifyChat()
+  })
+
+  const sys = '你是运行在本地编辑器里的个人助手，可用工具读取文件/列目录/搜索项目来回答问题。回答时请依据工具返回的真实内容。' + ctx
+  const conv: AiMessage[] = [
+    { role: 'system', content: sys },
+    ...chatMessages
+      .filter((m) => !m.busy && m.content && !m.error)
+      .map((m) => ({ role: m.role, content: m.content }))
+  ]
+  void api.agentChat(reqId, conv).catch((err) => {
+    if (finished) return
+    offStream(); offDone(); offErr()
+    chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: '⚠️ ' + String((err as Error)?.message ?? err), busy: false, error: true } : m))
+    chatBusy = false
+    notifyChat()
+  })
 }
 
 // ---------------------------------------------------------------------------

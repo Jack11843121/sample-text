@@ -223,6 +223,7 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       return 'dir='+dirOk+' file='+fileOk+' rename='+renamedOk+' oldGone='+oldGone+' del='+delOk
     })()`)
     await ck('promptConfirmCopyApi', `'confirm='+typeof window.sampleText.confirm+' copyText='+typeof window.sampleText.copyText+' promptApi='+(window.__hasTextPrompt!==undefined)`)
+    await ck('agentApi', `'agentChat='+typeof window.sampleText.agentChat+' agentCancel='+typeof window.sampleText.agentCancel`)
     // Markdown 本地图片解析冒烟
     const mdImgDir = join(tmpdir(), 'st-mdimg-' + Date.now())
     {

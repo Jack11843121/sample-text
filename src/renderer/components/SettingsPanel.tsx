@@ -20,6 +20,18 @@ interface FormState {
   minimap: boolean
 }
 
+// 国产/常用大模型一键预设（用户仍需填自己的 apiKey）
+const PRESETS: { name: string; provider: string; baseURL: string; chatModel: string }[] = [
+  { name: 'DeepSeek 深度求索', provider: 'openai-compatible', baseURL: 'https://api.deepseek.com/v1', chatModel: 'deepseek-chat' },
+  { name: '千问 Qwen（阿里云百炼）', provider: 'openai-compatible', baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1', chatModel: 'qwen-plus' },
+  { name: '千问聚合（qianwenaiapi）', provider: 'openai-compatible', baseURL: 'https://maas.qianwenaiapi.com/compatible-mode/v1', chatModel: 'deepseek-v4.1-flash-1017' },
+  { name: '豆包 Doubao（火山方舟）', provider: 'openai-compatible', baseURL: 'https://ark.cn-beijing.volces.com/api/v3', chatModel: 'doubao-pro-32k' },
+  { name: '智谱 GLM', provider: 'openai-compatible', baseURL: 'https://open.bigmodel.cn/api/paas/v4', chatModel: 'glm-4-plus' },
+  { name: 'Kimi / Moonshot', provider: 'openai-compatible', baseURL: 'https://api.moonshot.cn/v1', chatModel: 'moonshot-v1-8k' },
+  { name: 'OpenAI', provider: 'openai-compatible', baseURL: 'https://api.openai.com/v1', chatModel: 'gpt-4o-mini' },
+  { name: '本地 Ollama', provider: 'ollama', baseURL: 'http://localhost:11434/v1', chatModel: 'qwen2.5:7b' }
+]
+
 function currentForm(): FormState {
   const s = store.getState().settings
   const ai = (s.ai && typeof s.ai === 'object' ? s.ai : {}) as Record<string, unknown>
@@ -52,6 +64,13 @@ export function SettingsPanel() {
   if (!open) return null
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]): void => setForm((f) => ({ ...f, [k]: v }))
+
+  function applyPreset(p: { provider: string; baseURL: string; chatModel: string }): void {
+    set('provider', p.provider)
+    set('baseURL', p.baseURL)
+    set('chatModel', p.chatModel)
+    set('completionModel', '')
+  }
 
   async function save(): Promise<void> {
     const patch: SettingsDict = {
@@ -106,6 +125,16 @@ export function SettingsPanel() {
               <select style={inp} value={form.provider} onChange={(e) => set('provider', e.target.value)}>
                 <option value="openai-compatible">OpenAI 兼容（DeepSeek/千问/Kimi…）</option>
                 <option value="ollama">本地 Ollama</option>
+              </select>
+            </div>
+            <div style={row}>
+              <label style={lbl}>模型预设</label>
+              <select style={inp} value="" onChange={(e) => {
+                const p = PRESETS[parseInt(e.target.value, 10)]
+                if (p) applyPreset(p)
+              }}>
+                <option value="">一键选择（自动填 Base URL + 模型）…</option>
+                {PRESETS.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
               </select>
             </div>
             <div style={row}>

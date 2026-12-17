@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
-import { clearChat, getChatMessages, isChatBusy, sendChat, subscribeChat } from '../features/ai'
+import { clearChat, getChatMessages, getChatMode, isChatBusy, sendAgentChat, sendChat, setChatMode, subscribeChat } from '../features/ai'
 
 let tick = 0
 function useChat(): number {
@@ -22,6 +22,7 @@ export function AiChatPanel() {
 
   const messages = getChatMessages()
   const busy = isChatBusy()
+  const mode = getChatMode()
 
   useMemo(() => {
     // 自动滚动到底部
@@ -34,7 +35,8 @@ export function AiChatPanel() {
 
   function send(): void {
     if (!input.trim() || busy) return
-    sendChat(input)
+    if (mode === 'agent') sendAgentChat(input)
+    else sendChat(input)
     setInput('')
   }
 
@@ -43,6 +45,9 @@ export function AiChatPanel() {
       <div className="ai-chat-head">
         <span className="ai-chat-title">🤖 AI 助手</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+          <button className="ai-chat-clear" onClick={() => setChatMode(mode === 'agent' ? 'chat' : 'agent')}>
+            {mode === 'agent' ? '🤖 Agent' : '💬 聊天'}
+          </button>
           <button className="ai-chat-clear" onClick={() => clearChat()}>清空</button>
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
@@ -59,9 +64,19 @@ export function AiChatPanel() {
             <div key={m.id} className={'ai-msg ' + m.role + (m.error ? ' error' : '')}>
               <div className="ai-msg-role">{m.role === 'user' ? '你' : 'AI'}</div>
               <div className="ai-msg-text">
-            {m.busy && m.reasoning ? <div className="ai-reasoning">{m.reasoning}</div> : null}
-            {m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
-          </div>
+              {m.tools && m.tools.length > 0 ? (
+                <div className="ai-tools">
+                  {m.tools.map((tool, i) => (
+                    <details key={i} className="ai-tool" open={tool.result === undefined}>
+                      <summary>🔧 {tool.name}{tool.args ? <span className="ai-tool-args"> {tool.args}</span> : null}</summary>
+                      {tool.result !== undefined ? <pre className="ai-tool-result">{tool.result}</pre> : <span className="ai-thinking-hint">执行中…</span>}
+                    </details>
+                  ))}
+                </div>
+              ) : null}
+              {m.busy && m.reasoning ? <div className="ai-reasoning">{m.reasoning}</div> : null}
+              {m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
+            </div>
             </div>
           ))
         )}

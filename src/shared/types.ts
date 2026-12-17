@@ -93,6 +93,17 @@ export interface AiMessage {
   content: string
 }
 
+/** Agent 流式事件（工具调用/结果/增量文本） */
+export interface AgentEvent {
+  reqId: string
+  type: 'tool_call' | 'tool_result' | 'delta' | 'done' | 'error'
+  name?: string
+  args?: string
+  result?: string
+  text?: string
+  message?: string
+}
+
 /** 内联补全 / 单次生成请求 */
 export interface AiCompleteArgs {
   prompt: string
@@ -303,6 +314,8 @@ export interface SampleTextApi {
 
   // AI
   aiChat(reqId: string, messages: AiMessage[]): Promise<void>
+  agentChat(reqId: string, messages: AiMessage[]): Promise<void>
+  agentCancel(reqId: string): Promise<void>
   aiCancel(reqId: string): Promise<void>
   aiComplete(args: AiCompleteArgs): Promise<AiCompleteResult>
   resolveMarkdownImages(html: string, filePath: string): Promise<MarkdownImagesResult>
@@ -344,7 +357,10 @@ export const IPC = {
   /** AI 流式 */
   AI_STREAM: 'ai:stream',
   AI_DONE: 'ai:done',
-  AI_ERROR: 'ai:error'
+  AI_ERROR: 'ai:error',
+  AGENT_STREAM: 'agent:stream',
+  AGENT_DONE: 'agent:done',
+  AGENT_ERROR: 'agent:error'
 } as const
 
 export type IpcResponse<T> = { ok: true; data: T } | { ok: false; error: string }

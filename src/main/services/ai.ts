@@ -242,3 +242,50 @@ export async function complete(prompt: string, args?: { model?: string; temperat
   const j = (await res.json()) as { choices?: { message?: { content?: string } }[] }
   return j.choices?.[0]?.message?.content ?? ''
 }
+
+// ---------------------------------------------------------------------------
+// Agent：非流式 function-calling
+// ---------------------------------------------------------------------------
+
+export interface ToolDef {
+  name: string
+  description: string
+  parameters: Record<string, unknown>
+}
+
+interface ToolCallResult {
+  content: string | null
+  toolCalls: { id: string; name: string; arguments: string }[]
+}
+
+/** 一次非流式 chat.completions 调用，返回正文与 tool_calls（agent 循环用） */
+export async function chatWithTools(cfg: AiConfig, messages: unknown[], tools: ToolDef[]): Promise<ToolCallResult> {
+  const base = cfg.baseURL.replace(/\/+$/, '')
+  const res = await fetchWithTimeout(
+    base + '/chat/completions',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
+      body: JSON.stringify({
+        model: cfg.chatModel,
+        messages,
+        tools,
+        temperature: cfg.temperature,
+        max_tokens: cfg.maxTokens
+      })
+    },
+    120_000
+  )
+  if (!res.ok) {
+    const t = await res.text().catch(() => '')
+    throw new Error('HTTP ' + res.status + (t ? ': ' + t.slice(0, 200) : ''))
+  }
+  const j = (await res.json()) as {
+    choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[]
+  }
+  const m = j.choices?.[0]?.message
+  return {
+    content: m?.content ?? null,
+    toolCalls: (m?.tool_calls ?? []).map((t) => ({ id: t.id, name: t.function.name, arguments: t.function.arguments }))
+  }
+}

@@ -36,6 +36,7 @@ export function AiChatPanel() {
   const [delegs, setDelegs] = useState<Delegation[]>([])
   const [delegInput, setDelegInput] = useState('')
   const [delegInterval, setDelegInterval] = useState(0)
+  const [expandedDeleg, setExpandedDeleg] = useState<string | null>(null)
 
   const messages = getChatMessages()
   const busy = isChatBusy()
@@ -178,11 +179,20 @@ export function AiChatPanel() {
               <>
                 {delegs.length === 0 ? <div className="ai-memory-empty">暂无委派。输入一个目标，Agent 后台排队执行。</div> : delegs.map((d) => {
                   const icon = d.status === 'queued' ? '⏳' : d.status === 'running' ? '⏱️' : d.status === 'done' ? '✅' : '❌'
+                  const expandable = (d.status === 'done' && d.result) || (d.status === 'error' && d.error)
+                  const expanded = expandedDeleg === d.id
                   return (
-                    <div key={d.id} className="ai-memory-item">
-                      <span style={{ fontSize: 13 }}>{icon}</span>
-                      <span className="ai-memory-text">{d.goal}{d.intervalMinutes ? <span style={{ color: 'var(--accent)' }}> 🔁每{d.intervalMinutes}分</span> : null}{d.error ? <span style={{ color: '#e05353' }}> {d.error}</span> : null}</span>
-                      {d.status === 'queued' ? <button className="ai-close" onClick={() => void api.cancelDelegation(d.id).then(loadToolbox)}>×</button> : null}
+                    <div key={d.id} className="ai-memory-item" style={{ cursor: expandable ? 'pointer' : 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}
+                      onClick={() => expandable && setExpandedDeleg(expanded ? null : d.id)}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}>
+                        <span style={{ fontSize: 13 }}>{icon}</span>
+                        <span className="ai-memory-text">{d.goal}{d.intervalMinutes ? <span style={{ color: 'var(--accent)' }}> 🔁每{d.intervalMinutes}分</span> : null}</span>
+                        {d.status === 'queued' ? <button className="ai-close" onClick={(e) => { e.stopPropagation(); void api.cancelDelegation(d.id).then(loadToolbox) }}>×</button> : null}
+                        {expandable ? <span style={{ marginLeft: 'auto', color: 'var(--fg-dim)', fontSize: 11 }}>{expanded ? '收起' : '查看'}</span> : null}
+                      </div>
+                      {expanded ? (
+                        <div className="ai-deleg-result">{d.status === 'done' ? d.result : d.error}</div>
+                      ) : null}
                     </div>
                   )
                 })}

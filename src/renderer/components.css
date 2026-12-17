@@ -956,3 +956,8 @@
 .ai-md :not(pre) > code { background: var(--bg-softer); padding: 1px 5px; border-radius: 4px; }
 .ai-md h1, .ai-md h2, .ai-md h3, .ai-md h4 { margin: 8px 0 4px; font-weight: 600; }
 .ai-md blockquote { border-left: 3px solid var(--border); margin: 4px 0; padding-left: 10px; color: var(--fg-dim); }
+.ai-deleg-result {
+  width: 100%; background: var(--bg-softer); border-radius: 6px; padding: 8px 10px;
+  font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  color: var(--fg); max-height: 220px; overflow: auto;
+}

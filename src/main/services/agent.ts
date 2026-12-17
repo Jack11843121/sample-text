@@ -180,9 +180,37 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const old = String(args.oldText ?? '')
       const nu = String(args.newText ?? '')
       const cur = await readFile(p)
-      if (!cur.content.includes(old)) return '（错误：文件中找不到要替换的原文，请先用 read_file 确认）'
+      if (!cur.content) return '（错误：文件为空或不存在）'
+      let idx = cur.content.indexOf(old)
+      let matched = old
+      if (idx < 0) {
+        // 宽松 1：忽略 old 首尾空白再试
+        const trimmed = old.trim()
+        const ti = trimmed ? cur.content.indexOf(trimmed) : -1
+        if (ti >= 0) { idx = ti; matched = trimmed }
+      }
+      if (idx < 0) {
+        // 宽松 2：按行匹配，容忍每行缩进/空白差异
+        const wantLines = old.split('\n').map((l) => l.trim()).filter(Boolean)
+        if (wantLines.length > 0) {
+          const allLines = cur.content.split('\n')
+          for (let li = 0; li <= allLines.length - wantLines.length; li++) {
+            let ok = true
+            for (let i = 0; i < wantLines.length; i++) {
+              if (allLines[li + i] === undefined || allLines[li + i].trim() !== wantLines[i]) { ok = false; break }
+            }
+            if (ok) {
+              const realSlice = allLines.slice(li, li + wantLines.length).join('\n')
+              const ri = cur.content.indexOf(realSlice)
+              if (ri >= 0) { idx = ri; matched = realSlice }
+              break
+            }
+          }
+        }
+      }
+      if (idx < 0) return '（错误：文件中找不到 oldText 的原文，可能缩进/空白不一致；请先用 read_file 读取真实内容后重试）'
       pushUndo({ kind: 'edit', path: p, before: cur.content })
-      await writeFile(p, cur.content.split(old).join(nu))
+      await writeFile(p, cur.content.slice(0, idx) + nu + cur.content.slice(idx + matched.length))
       return '（已修改 ' + p + '）'
     }
     if (name === 'create_file') {

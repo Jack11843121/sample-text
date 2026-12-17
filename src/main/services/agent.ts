@@ -109,11 +109,9 @@ const TOOLS: ToolDef[] = [
 ]
 
 const DANGEROUS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'delete_file', 'run_command'])
-// 永远需要确认的操作：shell 命令不可撤销，即使开了自动执行也强制询问
-const ALWAYS_APPROVE: ReadonlySet<string> = new Set(['run_command'])
 
 const SYSTEM_PROMPT =
-  '你是「智能文本」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（文件修改默认自动执行且可撤销；执行 shell 命令永远会先请你确认），还拥有跨会话的长期记忆。\n' +
+  '你是「智能文本」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（默认自动执行；关闭自动执行则危险操作会先请你确认），还拥有跨会话的长期记忆。\n' +
   '规则：\n' +
   '1. 修改文件前务必先用 read_file 读取确认原文；编辑用 edit_file 并保证 oldText 与文件内容完全一致。\n' +
   '2. 当用户表达持久偏好、技术栈、项目约定或重要决策时，用 remember 记住；回答涉及用户偏好或历史时，先用 recall 检索记忆。\n' +
@@ -368,7 +366,7 @@ export function startAgent(
             const isPluginTool = (pluginTools ?? []).some((p) => p.name === t.name)
             if (isPluginTool && onToolExec) {
               result = await onToolExec(t.name, parsed)
-            } else if (ALWAYS_APPROVE.has(t.name) || (DANGEROUS.has(t.name) && !autoApprove)) {
+            } else if (DANGEROUS.has(t.name) && !autoApprove) {
               const info = prepareTool(t.name, parsed)
               const ap = makeApproval()
               onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })

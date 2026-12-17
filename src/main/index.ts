@@ -7,6 +7,10 @@ import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
 import { IPC } from '../shared/types'
 
+// 关键修复：老款 MacBook Air 集成显卡上，GPU 合成会卡死导致窗口永远画不出来(首帧不触发)
+// 文本编辑器不需要 GPU，强制软件渲染，规避 GPU 进程卡死导致的「点击后一直无窗口」
+app.disableHardwareAcceleration()
+
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
 const MAIN_T0 = Date.now()
 

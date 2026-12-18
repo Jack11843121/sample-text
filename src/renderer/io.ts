@@ -261,7 +261,7 @@ export function currentEncodingLabel(): string {
   const path = getFocusedPath()
   const doc = path ? store.getState().documents.get(path) : undefined
   if (!doc) return 'UTF-8'
-  return doc.encoding === 'utf8bom' ? 'UTF-8 with BOM' : doc.encoding === 'utf16le' ? 'UTF-16 LE' : 'UTF-8'
+  return doc.encoding === 'utf8bom' ? 'UTF-8 with BOM' : doc.encoding === 'utf16le' ? 'UTF-16 LE' : doc.encoding === 'gb18030' ? 'GB18030' : 'UTF-8'
 }
 
 export function currentIndentLabel(): string {

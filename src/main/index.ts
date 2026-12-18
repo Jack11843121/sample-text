@@ -165,15 +165,22 @@ function createMainWindow(): BrowserWindow {
     // 等渲染层完成启动准备(工作区/文件/文件夹树全部就绪)后再显示主窗口，体验更顺滑
     let shown = false
     const show = (): void => {
-      if (shown) return
+      if (shown || win.isDestroyed()) return
       shown = true
-      win.show()
-      win.focus()
-      win.moveTop()
-      if (process.platform === 'darwin') app.focus({ steal: true })
+      try {
+        win.show()
+        win.focus()
+        win.moveTop()
+        if (process.platform === 'darwin') app.focus({ steal: true })
+      } catch { /* 窗口可能已被销毁 */ }
       signalSplashReady()
     }
-    ipcMain.once('app.ready', show)
+    const onReady = (): void => {
+      ipcMain.removeListener('app.ready', onReady)
+      show()
+    }
+    ipcMain.on('app.ready', onReady)
+    win.on('closed', () => ipcMain.removeListener('app.ready', onReady))
     setTimeout(show, 3000) // 兜底：渲染层若卡住，3s 后强制显示
   })
   win.webContents.once('did-finish-load', () => {
@@ -468,6 +475,28 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       await new Promise((r) => setTimeout(r, 900))
       await ck('mdPreview', `'preview='+!!document.querySelector('.md-preview')`)
     }
+    // —— 编码/换行符回环：BOM 不能双重、CRLF 不能丢 ——
+    await ck('encodingBomRoundTrip', `(async()=>{
+      const p = '${join(tmpdir(), 'st-bom-' + Date.now() + '.txt')}'
+      await window.sampleText.writeFile(p, '第一行\\n第二行', {encoding:'utf8bom', eol:'LF'})
+      const r = await window.sampleText.readFile(p)
+      await window.sampleText.writeFile(p, r.content, {encoding:r.encoding, eol:'LF'})
+      const r2 = await window.sampleText.readFile(p)
+      const bom = (c)=> c.charCodeAt(0)===0xfeff?'DOUBLE':'none'
+      return 'enc='+r.encoding+' len='+r2.content.length+' bom1='+bom(r.content)+' bom2='+bom(r2.content)
+    })()`)
+    await ck('crlfRoundTrip', `(async()=>{
+      const p = '${join(tmpdir(), 'st-crlf-' + Date.now() + '.txt')}'
+      await window.sampleText.writeFile(p, 'a\\nb\\nc', {encoding:'utf8', eol:'CRLF'})
+      const r = await window.sampleText.readFile(p)
+      return 'eol='+r.eol+' crlf='+r.content.includes('\\r\\n')
+    })()`)
+    // —— 工作区持久化回环 ——
+    await ck('workspacePersist', `(async()=>{
+      await window.sampleText.saveWorkspace({folders:[], openFiles:['/tmp/a.txt'], activeFile:'/tmp/a.txt'})
+      const ws = await window.sampleText.loadWorkspace()
+      return 'files='+((ws.openFiles||[]).length)+' active='+(ws.activeFile||'')
+    })()`)
     // —— 真实 agent 冒烟：本机若已配置 AI key，用「真实 app 代码 + 真实模型」跑一遍 ——
     try {
       const realSettingsPath = join(app.getPath('home'), 'Library/Application Support/sample-text/sample-text/settings.json')

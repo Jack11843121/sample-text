@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs'
 import { join, basename, extname } from 'path'
 import { watch as chokidarWatch, type FSWatcher } from 'chokidar'
+import * as iconv from 'iconv-lite'
 import type {
   Eol,
   Encoding,
@@ -27,10 +28,11 @@ function isIgnored(path: string): boolean {
 
 function detectEncoding(buf: Buffer): { encoding: Encoding; text: string } {
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
-    return { encoding: 'utf8bom', text: buf.toString('utf8') }
+    // UTF-8 BOM：剥掉 BOM 字符，避免保存时 writeFile 再加一次导致双重 BOM
+    return { encoding: 'utf8bom', text: buf.toString('utf8').replace(/^\uFEFF/, '') }
   }
   if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
-    return { encoding: 'utf16le', text: buf.toString('utf16le') }
+    return { encoding: 'utf16le', text: buf.toString('utf16le').replace(/^\uFEFF/, '') }
   }
   if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
     // UTF-16 BE：罕见，转 LE 后解码
@@ -40,9 +42,21 @@ function detectEncoding(buf: Buffer): { encoding: Encoding; text: string } {
       swapped[i] = swapped[i + 1]
       swapped[i + 1] = t
     }
-    return { encoding: 'utf16le', text: swapped.toString('utf16le') }
+    return { encoding: 'utf16le', text: swapped.toString('utf16le').replace(/^\uFEFF/, '') }
   }
-  return { encoding: 'utf8', text: buf.toString('utf8') }
+  // 无 BOM：先按严格 UTF-8 解码；失败则说明非 UTF-8（很可能是 GBK/GB2312），
+  // 用 GB18030(兼容 GBK/GB2312) 解码，否则 GBK 中文会乱码且保存损坏原文。
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(buf)
+    return { encoding: 'utf8', text }
+  } catch {
+    try {
+      const text = iconv.decode(buf, 'gb18030')
+      return { encoding: 'gb18030', text }
+    } catch {
+      return { encoding: 'utf8', text: buf.toString('utf8') }
+    }
+  }
 }
 
 function detectEol(text: string): Eol {
@@ -86,6 +100,7 @@ export async function writeFile(path: string, content: string, opts: { encoding?
   const encoding = opts.encoding ?? 'utf8'
   if (encoding === 'utf8bom') buf = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, 'utf8')])
   else if (encoding === 'utf16le') buf = Buffer.from('\ufeff' + text, 'utf16le')
+  else if (encoding === 'gb18030') buf = iconv.encode(text, 'gb18030')
   else buf = Buffer.from(text, 'utf8')
   await fs.writeFile(path, buf)
 }

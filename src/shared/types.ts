@@ -7,7 +7,7 @@ export type Platform = 'darwin' | 'win32' | 'linux'
 
 export type Eol = 'LF' | 'CRLF' | 'CR'
 
-export type Encoding = 'utf8' | 'utf8bom' | 'utf16le'
+export type Encoding = 'utf8' | 'utf8bom' | 'utf16le' | 'gb18030'
 
 export type NodeKind = 'file' | 'directory' | 'symlink-file' | 'symlink-directory'
 

@@ -9,6 +9,12 @@ import { getSetting } from './settings'
 
 const SUPER_KEYS = ['super', 'command', 'cmd', 'win', 'windows', 'meta']
 
+// shift+符号 → 未按 shift 的字符（美式布局），用于让 ctrl+shift+1 这类键位能匹配
+const SHIFT_UNMAP: Record<string, string> = {
+  '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
+  '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'", '<': ',', '>': '.', '?': '/', '~': '`'
+}
+
 const SPECIAL_KEYS: Record<string, string> = {
   backspace: 'Backspace',
   del: 'Delete',
@@ -111,7 +117,12 @@ export function keyChordOfKeyboardEvent(e: {
     return { key: '', ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey }
   }
   let key = e.key
-  if (e.key.length === 1) key = e.key.toLowerCase()
+  if (e.key.length === 1) {
+    key = e.key.toLowerCase()
+    // shift+符号：把按 shift 打出的符号映射回未按 shift 的字符，
+    // 让 config 里的 ctrl+shift+1、ctrl+shift+= 这类键位能正确匹配
+    if (e.shiftKey && SHIFT_UNMAP[key]) key = SHIFT_UNMAP[key]
+  }
   return { key, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey }
 }
 

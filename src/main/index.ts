@@ -23,10 +23,17 @@ logStage('process-start')
 // 原生启动器通过 --splash-signal=<file> 传就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
 const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
 const launchTs = Number(process.argv.find((a) => a.startsWith('--launch-ts='))?.slice('--launch-ts='.length) || 0)
+// 原生启动器通过 --progress-file=<file> 读取真实启动进度
+const progressFile = process.argv.find((a) => a.startsWith('--progress-file='))?.slice('--progress-file='.length)
+function reportProgress(pct: number, stage: string): void {
+  if (!progressFile) return
+  try { writeFileSync(progressFile, pct + '|' + stage + '\n', 'utf8') } catch { /* 忽略 */ }
+}
 function signalSplashReady(): void {
   if (launchTs) {
     try { writeFileSync('/tmp/sample-text-startup.log', 'total-from-click=' + (Date.now() - launchTs) + 'ms\n', { flag: 'a' }) } catch { /* 忽略 */ }
   }
+  reportProgress(100, '启动完成')
   if (!splashSignal) return
   try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
 }
@@ -97,9 +104,14 @@ if (!gotLock) {
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
     // 原生启动器已在主窗口弹窗前秒开（点击即显示），这里直接创建主窗口
+    reportProgress(40, '正在启动服务…')
     mainWindow = createMainWindow()
+    reportProgress(60, '正在准备界面…')
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
+    mainWindow.webContents.once('did-finish-load', () => {
+      reportProgress(88, '正在加载编辑器…')
+    })
 
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)

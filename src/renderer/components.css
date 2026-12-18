@@ -227,8 +227,16 @@
   -webkit-app-region: drag;
   flex: none;
 }
-.tabbar-ai {
-  margin-left: auto;
+.tabbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  flex: none;
+  margin-left: 4px;
+}
+.tabbar-ai,
+.tabbar-add {
   align-self: center;
   flex: none;
   padding: 3px 10px;
@@ -245,6 +253,10 @@
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
+}
+.tabbar-add:hover {
+  background: var(--bg-strong);
+  color: var(--fg);
 }
 .tab {
   display: flex;

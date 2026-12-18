@@ -167,6 +167,13 @@ export function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-header titlebar-drag">
         <span className="sidebar-actions no-drag">
+          <button
+            className={'sidebar-ai' + (state.ui.aiChatOpen ? ' on' : '')}
+            onClick={() => store.toggleAiChat()}
+            title="AI 助手（Cmd+Alt+L）"
+          >
+            🤖
+          </button>
           <button title="Add Folder" onClick={pickFolder}>
             +
           </button>

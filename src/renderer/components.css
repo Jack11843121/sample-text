@@ -121,6 +121,13 @@
   background: var(--bg-softer);
   color: var(--fg);
 }
+.sidebar-actions button.sidebar-ai {
+  font-size: 13px;
+}
+.sidebar-actions button.sidebar-ai.on {
+  background: var(--accent);
+  color: #fff;
+}
 .sidebar-body {
   overflow-y: auto;
   flex: 1;
@@ -226,37 +233,6 @@
   overflow-x: auto;
   -webkit-app-region: drag;
   flex: none;
-}
-.tabbar-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  flex: none;
-  margin-left: 4px;
-}
-.tabbar-ai,
-.tabbar-add {
-  align-self: center;
-  flex: none;
-  padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--fg-dim);
-  font-size: 12px;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
-.tabbar-ai:hover,
-.tabbar-ai.on {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-}
-.tabbar-add:hover {
-  background: var(--bg-strong);
-  color: var(--fg);
 }
 .tab {
   display: flex;

@@ -125,18 +125,6 @@ export function TabBar() {
           </div>
         )
       })}
-      <div className="tabbar-tools no-drag">
-        <button
-          className={'tabbar-ai' + (state.ui.aiChatOpen ? ' on' : '')}
-          onClick={() => store.toggleAiChat()}
-          title="AI 助手（Cmd+Alt+L）"
-        >
-          🤖 AI
-        </button>
-        <button className="tabbar-add" onClick={() => store.newUntitled()} title="新建文件">
-          ＋
-        </button>
-      </div>
     </div>
   )
 }

@@ -37,11 +37,14 @@ export function getFocusedModel(): monaco.editor.ITextModel | null {
 
 export function getFocusedPath(): string | null {
   const m = getFocusedModel()
-  if (!m) return null
-  for (const [path, model] of models) {
-    if (model === m) return path
+  if (m) {
+    for (const [path, model] of models) {
+      if (model === m) return path
+    }
   }
-  return null
+  // 兜底：没有「聚焦中」的编辑器时（如 Monaco 懒加载后编辑器未获焦），用当前活动的文件
+  const ap = store.getState().activePath
+  return ap && !ap.startsWith('untitled://') ? ap : null
 }
 
 export async function ensureModel(path: string): Promise<monaco.editor.ITextModel> {

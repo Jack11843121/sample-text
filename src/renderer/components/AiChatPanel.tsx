@@ -7,6 +7,18 @@ import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
 
 const api = window.sampleText
 
+/** 把 AI 回答导出成 .md 文件 */
+async function exportMarkdown(content: string): Promise<void> {
+  try {
+    const r = await api.saveDialog('sample-text-回答.md')
+    if (r.canceled || !r.path) return
+    await api.writeFile(r.path, content)
+    store.notify('已导出 Markdown：' + (r.path.split(/[/\\]/).pop() ?? r.path))
+  } catch (e) {
+    store.notify('导出失败：' + String((e as Error)?.message ?? e), 5000)
+  }
+}
+
 let tick = 0
 function useChat(): number {
   return useSyncExternalStore(
@@ -278,7 +290,10 @@ export function AiChatPanel() {
                     ) : null}
                     {m.busy && m.reasoning ? <div className="ai-reasoning">{m.reasoning}</div> : null}
                     {m.role === 'assistant' && m.content ? (
-                      <div className="ai-md" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.content) }} />
+                      <>
+                        <div className="ai-md" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.content) }} />
+                        <button className="ai-export-md" onClick={() => void exportMarkdown(m.content)} title="导出为 Markdown 文件">⬇ .md</button>
+                      </>
                     ) : m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
                     {m.error && m.content && /apiKey|未配置|配置/.test(m.content) ? (
                       <button className="ai-chat-clear ai-auto-on" style={{ marginTop: 8 }} onClick={() => store.setSettingsOpen(true)}>⚙️ 打开设置</button>

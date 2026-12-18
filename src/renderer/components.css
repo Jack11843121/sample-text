@@ -862,7 +862,18 @@
   cursor: ns-resize; z-index: 5; background: transparent;
 }
 .ai-chat-resizer:hover, .ai-chat-resizer:active { background: var(--accent); opacity: .35; border-radius: 4px; }
-.ai-md table { border-collapse: collapse; margin: 4px 0; font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
-.ai-md th, .ai-md td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }
-.ai-md th { background: var(--bg-softer); font-weight: 600; white-space: nowrap; }
-.ai-md tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-softer) 45%, transparent); }
+.ai-md table { border-collapse: collapse; margin: 6px 0; font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
+.ai-md th, .ai-md td { border: 1px solid #4a5568; padding: 5px 10px; text-align: left; line-height: 1.45; }
+.ai-md th { background: #2a3140; color: #e2e8f0; font-weight: 600; white-space: nowrap; }
+.ai-md tr:nth-child(even) td { background: rgba(255, 255, 255, 0.04); }
+.ai-export-md {
+  margin-top: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  border: 1px solid #4a5568;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.ai-export-md:hover { background: var(--bg-softer); color: var(--fg); }

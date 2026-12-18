@@ -20,6 +20,17 @@ function logStage(name: string): void {
 }
 logStage('process-start')
 
+// 原生启动器通过 --splash-signal=<file> 传就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
+const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
+const launchTs = Number(process.argv.find((a) => a.startsWith('--launch-ts='))?.slice('--launch-ts='.length) || 0)
+function signalSplashReady(): void {
+  if (launchTs) {
+    try { writeFileSync('/tmp/sample-text-startup.log', 'total-from-click=' + (Date.now() - launchTs) + 'ms\n', { flag: 'a' }) } catch { /* 忽略 */ }
+  }
+  if (!splashSignal) return
+  try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
+}
+
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
   try {
@@ -85,15 +96,10 @@ if (!gotLock) {
     // 安全基线：默认拒绝所有权限请求
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
-    // 启动窗口（预期管理）：带进度条，边准备边推进度，客户能看到「正在准备」而非卡死
-    if (!HEADLESS) createSplash()
+    // 原生启动器已在主窗口弹窗前秒开（点击即显示），这里直接创建主窗口
     mainWindow = createMainWindow()
-    if (!HEADLESS) setSplashStage('正在准备界面…', 55)
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
-    mainWindow.webContents.once('did-finish-load', () => {
-      if (!HEADLESS) setSplashStage('正在加载编辑器…', 85)
-    })
 
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)
@@ -120,69 +126,6 @@ if (!gotLock) {
   })
 }
 
-let splashWin: BrowserWindow | null = null
-let splashTimer: ReturnType<typeof setTimeout> | null = null
-
-function createSplash(): void {
-  if (splashWin) return
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;background:#17181c;font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-app-region:no-drag}
-.wrap{display:flex;flex-direction:column;align-items:center;gap:22px}
-.logo{display:flex;align-items:center;gap:12px}
-.logo .mark{font-size:36px}
-.logo .name{font-size:27px;font-weight:600;color:#f2f3f5;letter-spacing:1px}
-.stage{font-size:14px;color:#9aa0a8;min-height:20px}
-.bar{width:300px;height:6px;background:#2b2e34;border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#5b8cff,#8a63ff);border-radius:3px;transition:width .35s cubic-bezier(.4,0,.2,1)}
-.pct{font-size:13px;color:#6f757e}
-</style></head><body>
-<div class="wrap">
-  <div class="logo"><span class="mark">📝</span><span class="name">sample-text</span></div>
-  <div class="stage" id="stage">正在启动…</div>
-  <div class="bar"><i id="bar"></i></div>
-  <div class="pct" id="pct">0%</div>
-</div>
-</body></html>`
-  splashWin = new BrowserWindow({
-    width: 480,
-    height: 300,
-    frame: false,
-    transparent: false,
-    backgroundColor: '#17181c',
-    resizable: false,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: true,
-    center: true,
-    show: true
-  })
-  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-  splashWin.webContents.once('did-finish-load', () => {
-    setSplashStage('正在启动服务…', 30)
-  })
-  splashWin.on('closed', () => {
-    splashWin = null
-  })
-}
-
-function setSplashStage(stage: string, pct: number): void {
-  if (!splashWin || splashWin.isDestroyed()) return
-  const js = `try{document.getElementById('stage').textContent=${JSON.stringify(stage)};document.getElementById('bar').style.width='${pct}%';document.getElementById('pct').textContent='${pct}%'}catch(e){}`
-  void splashWin.webContents.executeJavaScript(js).catch(() => {})
-}
-
-function destroySplash(): void {
-  if (splashTimer) {
-    clearTimeout(splashTimer)
-    splashTimer = null
-  }
-  if (splashWin && !splashWin.isDestroyed()) {
-    splashWin.close()
-  }
-  splashWin = null
-}
-
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
@@ -205,7 +148,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    destroySplash()
+    signalSplashReady()
     if (!HEADLESS) {
       win.show()
       win.focus()

@@ -500,7 +500,7 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     }
     win.webContents.send(IPC.APP_OPEN_FILE, [openTest])
     await new Promise((r) => setTimeout(r, 1500))
-    await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length+' editors='+document.querySelectorAll('.monaco-editor').length+' lines='+document.querySelectorAll('.view-line').length+' text='+(document.querySelector('.view-line')?.textContent||'')`)
+    await ck('openViaIpc', `'tabs='+document.querySelectorAll('.tab').length+' editors='+document.querySelectorAll('.monaco-editor').length+' lines='+document.querySelectorAll('.view-line').length+' text='+(document.querySelector('.view-line')?.textContent||'')+' bg='+(document.querySelector('.monaco-editor')?getComputedStyle(document.querySelector('.monaco-editor')).backgroundColor:'none')`)
     // Markdown 预览冒烟：打开 .md → 切预览 → iframe.md-preview 渲染
     {
       const mdTest = join(tmpdir(), 'st-md-' + Date.now() + '.md')

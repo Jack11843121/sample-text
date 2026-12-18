@@ -16,11 +16,6 @@ function useStatusTick(): number {
   )
 }
 
-function basename(p: string): string {
-  const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))
-  return i >= 0 ? p.slice(i + 1) : p
-}
-
 export function Breadcrumb() {
   const state = useAppState()
   useStatusTick()
@@ -34,12 +29,12 @@ export function Breadcrumb() {
     const syms = extractSymbols(model)
     for (const s of syms) if (s.line <= line) sym = s
   }
+  // 无符号、非 Markdown 时面包屑无内容（文件名已在标签栏显示），隐藏避免空行
+  if (!sym && !isMarkdownFile(path)) return null
   return (
     <div className="breadcrumb">
-      <span className="crumb-file">📄 {basename(path)}</span>
       {sym && (
         <>
-          <span className="crumb-sep">›</span>
           <span className="crumb-sym">{sym.name}</span>
         </>
       )}

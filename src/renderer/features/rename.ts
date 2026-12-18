@@ -77,7 +77,13 @@ onMonacoReady((monaco) => {
       }
       return edits
     },
-    resolveRenameLocation: (model, position) =>
-      ({ range: model.getWordAtPosition(position) ? new monaco.Range(position.lineNumber, 1, position.lineNumber, 1) : new monaco.Range(1, 1, 1, 1), text: model.getWordAtPosition(position)?.word ?? '' })
+    resolveRenameLocation: (model, position) => {
+      const word = model.getWordAtPosition(position)
+      if (!word) {
+        return { range: new monaco.Range(position.lineNumber, position.column, position.lineNumber, position.column), text: '' }
+      }
+      // 返回光标处那个词的完整 range，而非零宽位置，否则 F2 会定位到行首第一个词
+      return { range: new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn), text: word.word }
+    }
   })
 })

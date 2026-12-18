@@ -51,8 +51,8 @@ async function openTabMenu(path: string): Promise<void> {
   if (action === 'close') closePath(path)
   else if (action === 'close_saved') closePaths(tabOrder.filter((p) => p !== path && !s.documents.get(p)?.dirty))
   else if (action === 'close_others') closePaths(tabOrder.filter((p) => p !== path && !s.pinnedTabs.includes(p)))
-  else if (action === 'close_right') closePaths(i >= 0 ? tabOrder.slice(i + 1) : [])
-  else if (action === 'close_left') closePaths(i >= 0 ? tabOrder.slice(0, i) : [])
+  else if (action === 'close_right') closePaths(i >= 0 ? tabOrder.slice(i + 1).filter((p) => !s.pinnedTabs.includes(p)) : [])
+  else if (action === 'close_left') closePaths(i >= 0 ? tabOrder.slice(0, i).filter((p) => !s.pinnedTabs.includes(p)) : [])
   else if (action === 'close_all') closePaths([...tabOrder])
   else if (action === 'pin') store.togglePin(path)
 }

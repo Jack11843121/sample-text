@@ -44,7 +44,9 @@ export async function refreshGitGutter(path: string | null): Promise<void> {
   if (!path) return
   clearGutter(path)
   if (path.startsWith('untitled://')) return
-  const folder = store.getState().folderPaths[0]
+  const folders = store.getState().folderPaths
+  // 反查该文件属于哪个已打开的文件夹，用对应仓库根目录跑 git diff（多文件夹时不能用第一个）
+  const folder = folders.find((f) => path === f || path.startsWith(f.endsWith('/') || f.endsWith('\\') ? f : f + '/'))
   const repo = store.getState().gitState?.isRepo
   if (!folder || !repo) return
   const model = getModel(path)

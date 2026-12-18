@@ -103,9 +103,21 @@ export function persistWorkspace(): void {
 /** 启动时恢复上次打开的会话 */
 export async function restoreWorkspace(): Promise<void> {
   const ws = await api.loadWorkspace()
-  // 只恢复目录树（顶层懒加载），不自动打开文件：
-  // 自动打开文件会立刻加载 Monaco(TextMate+oniguruma 数百 MB)导致启动吃满 CPU、内存暴涨、打开慢。
-  // 文件改为用户点击时再加载，符合「不点就不加载」。
+  // 系统保护目录（下载/桌面/文档）直接读文件会触发 macOS 每次启动弹「访问文件夹」授权，跳过
+  const PROTECTED = ['/Downloads/', '/Desktop/', '/Documents/']
+  // 恢复打开的文件（会话记忆）：只读文件内容、加入标签页，不在启动时同步创建 Monaco 编辑器
+  for (const p of ws.openFiles) {
+    if (PROTECTED.some((seg) => p.includes(seg))) continue
+    try {
+      await openFile(p)
+    } catch {
+      // 文件已删除/不可读则跳过
+    }
+  }
+  if (ws.activeFile && store.getState().documents.has(ws.activeFile)) {
+    store.setActivePath(ws.activeFile)
+  }
+  // 文件夹树：惰性加载（只读顶层，点目录才展开下一层）
   const folders = (ws.folders ?? []).filter(Boolean)
   for (const f of folders) {
     await openFolder(f, { watch: false }).catch(() => {})

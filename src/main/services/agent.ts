@@ -163,7 +163,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (!st.exists) return '（路径不存在：' + p + '）'
       if (st.isDirectory) return '（这是一个目录，不是文件，请用 list_dir 查看其内容）'
       const r = await readFile(p)
-      return r.content ? truncate(r.content, 100000) : '（空文件）'
+      return r.content ? truncate(r.content, 300000) : '（空文件）'
     }
     if (name === 'list_dir') {
       const p = String(args.path ?? '')
@@ -243,7 +243,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       // 默认在用户主目录执行，而非应用安装目录；模型可在 cwd 里指定项目目录
       const r = await execAsync(cmd, { cwd: cwd || homedir(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
       const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
-      return out.trim() ? truncate(out, 20000) : '（命令执行完毕，无输出）'
+      return out.trim() ? truncate(out, 100000) : '（命令执行完毕，无输出）'
     }
     if (name === 'remember') {
       const f = await addMemoryFact(String(args.text ?? ''))
@@ -404,7 +404,7 @@ export function startAgent(
             } else {
               result = await executeTool(reqId, t.name, parsed)
             }
-            onEvent({ type: 'tool_result', name: t.name, result: truncate(result, 20000) })
+            onEvent({ type: 'tool_result', name: t.name, result: truncate(result, 300000) })
             conv.push({ role: 'tool', tool_call_id: t.id, content: result })
           }
           continue

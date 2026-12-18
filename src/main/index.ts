@@ -125,7 +125,7 @@ if (!gotLock) {
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    app.quit() // 所有平台统一：关闭窗口即彻底退出，不留后台进程（避免残留占单实例锁导致打不开）
   })
 }
 

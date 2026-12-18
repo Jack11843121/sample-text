@@ -125,6 +125,13 @@ export function TabBar() {
           </div>
         )
       })}
+      <button
+        className={'tabbar-ai no-drag' + (state.ui.aiChatOpen ? ' on' : '')}
+        onClick={() => store.toggleAiChat()}
+        title="AI 助手（Cmd+Alt+L）"
+      >
+        🤖 AI
+      </button>
     </div>
   )
 }

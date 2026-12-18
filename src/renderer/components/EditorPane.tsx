@@ -23,7 +23,13 @@ export function EditorPane({ groupId }: { groupId: string }) {
     const el = ref.current
     if (!el) return
     void createEditor(groupId, el, () => store.setActiveGroup(groupId)).then((editor) => {
-      if (editor) void attachVimIfEnabled(editor)
+      if (editor) {
+        void attachVimIfEnabled(editor)
+        // 关键修复：Monaco 懒加载是异步的，编辑器创建完成后必须把当前活动文件的内容挂上去，
+        // 否则 setGroupModel 在编辑器尚未就绪时拿到 null 就跳过、文件打开是空白
+        const g = store.getState().groups.find((x) => x.id === groupId)
+        if (g?.activePath) void setGroupModel(groupId, g.activePath)
+      }
     })
     return () => {
       disposeEditor(groupId)

@@ -152,6 +152,8 @@ export async function createEditor(
   }
   const monaco = await loadMonaco()
   await initMonaco() // 关键：等主题/language 注册完成，否则 editor 会用不到 dark 主题回退亮色
+  // 异步加载期间组件可能已卸载：容器脱离 DOM 就不再创建编辑器，避免泄漏
+  if (!container.isConnected) return null
   const editor = monaco.editor.create(container, editorOptions())
   editor.onDidFocusEditorText(() => {
     focusedEditor = editor

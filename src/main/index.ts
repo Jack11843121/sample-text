@@ -282,7 +282,9 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
         return 'palette='+!!document.querySelector('.palette')+' input='+!!document.querySelector('.palette-input')
       })()`
     )
-    // AI 助手默认打开（无入口/无切换），直接验证面板存在
+    // AI 助手默认关闭：先点侧栏 🤖 打开面板，再验证
+    await win.webContents.executeJavaScript(`document.querySelector('.sidebar-ai')?.click()`)
+    await new Promise((r) => setTimeout(r, 300))
     await ck('aiChatPanel', `'open='+!!document.querySelector('.ai-chat')`)
     // AI 面板端到端：真实输入框打字 → 点发送 → agent 调工具 → 面板渲染工具卡片
     try {
@@ -391,6 +393,7 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       if (toggle && (toggle.textContent||'').includes('要我审批')) toggle.click()
       await new Promise(r=>setTimeout(r,300))
       const ta = document.querySelector('.ai-chat-input')
+      if (!ta) return 'no-input'
       const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
       setter.call(ta, '用 create_file 工具新建文件 ${autoFile}，内容是 auto-approved')
       ta.dispatchEvent(new Event('input', { bubbles: true }))

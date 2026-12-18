@@ -194,10 +194,18 @@ export async function saveActiveAs(): Promise<boolean> {
   if (!path || !model) return false
   const doc = store.getState().documents.get(path)
   if (!doc) return false
-  const res = await api.saveDialog(doc.untitled ? 'Untitled.txt' : undefined)
+  const res = await api.saveDialog(doc.untitled ? 'Untitled.txt' : (path.split(/[/\\]/).pop() ?? undefined))
   if (res.canceled || !res.path) return false
   if (doc.untitled) return saveUntitledAs(path, doc, model.getValue())
-  return writeContentToDisk(model.getValue(), doc, res.path)
+  // 非新建文件：另存为应「保存副本并切换到新文件」，而非只写一份副本、编辑器留在旧文件
+  const newPath = res.path
+  const newDoc: DocState = { ...doc, path: newPath, language: languageForPath(newPath), dirty: false }
+  const saved = await writeContentToDisk(model.getValue(), newDoc, newPath)
+  if (!saved) return false
+  store.setDocument(newPath, newDoc)
+  store.addRecentFile(newPath)
+  void ensureModel(newPath)
+  return true
 }
 
 export async function saveAll(): Promise<void> {

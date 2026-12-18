@@ -837,10 +837,10 @@
 .am-back { color: var(--accent) !important; font-weight: 600; }
 
 /* ---- AI 回答 Markdown 渲染 ---- */
-.ai-md { line-height: 1.55; word-break: break-word; }
-.ai-md p { margin: 4px 0; }
-.ai-md ul, .ai-md ol { margin: 4px 0; padding-left: 20px; }
-.ai-md li { margin: 2px 0; }
+.ai-md { line-height: 1.4; word-break: break-word; }
+.ai-md p { margin: 2px 0; }
+.ai-md ul, .ai-md ol { margin: 2px 0; padding-left: 18px; }
+.ai-md li { margin: 1px 0; }
 .ai-md a { color: var(--accent); }
 .ai-md pre {
   background: var(--bg-code, #1e1e1e); border: 1px solid var(--border);
@@ -848,7 +848,7 @@
 }
 .ai-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .ai-md :not(pre) > code { background: var(--bg-softer); padding: 1px 5px; border-radius: 4px; }
-.ai-md h1, .ai-md h2, .ai-md h3, .ai-md h4 { margin: 8px 0 4px; font-weight: 600; }
+.ai-md h1, .ai-md h2, .ai-md h3, .ai-md h4 { margin: 6px 0 2px; font-weight: 600; }
 .ai-md blockquote { border-left: 3px solid var(--border); margin: 4px 0; padding-left: 10px; color: var(--fg-dim); }
 .ai-deleg-result {
   width: 100%; background: var(--bg-softer); border-radius: 6px; padding: 8px 10px;
@@ -862,7 +862,7 @@
   cursor: ns-resize; z-index: 5; background: transparent;
 }
 .ai-chat-resizer:hover, .ai-chat-resizer:active { background: var(--accent); opacity: .35; border-radius: 4px; }
-.ai-md table { border-collapse: collapse; margin: 8px 0; font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
-.ai-md th, .ai-md td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; }
+.ai-md table { border-collapse: collapse; margin: 4px 0; font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
+.ai-md th, .ai-md td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }
 .ai-md th { background: var(--bg-softer); font-weight: 600; white-space: nowrap; }
 .ai-md tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-softer) 45%, transparent); }

@@ -47,12 +47,9 @@ if (HEADLESS) {
   app.setPath('userData', join(tmpdir(), 'sample-text-headless-' + Date.now()))
 }
 
-// 单实例锁：CLI 二次调用时聚焦已有窗口
-const gotLock = app.requestSingleInstanceLock()
-
-if (!gotLock) {
-  app.quit()
-} else {
+// 不再使用单实例锁：它会被僵尸/旧进程占锁导致「图标跳、窗口打不开」。
+// macOS 原生 LaunchServices 会正确处理「激活已有实例 / 打开文件」。
+{
   let mainWindow: BrowserWindow | null = null
   const pendingOpenPaths: string[] = []
 

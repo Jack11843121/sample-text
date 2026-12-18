@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { renderChatMarkdown } from '../features/markdown'
-import { clearChat, doAgentUndo, getChatMessages, isAgentAutoApprove, isAgentUndoable, isChatBusy, sendAgentChat, setAgentAutoApprove, stopAgentChat, subscribeChat } from '../features/ai'
+import { clearChat, doAgentUndo, getChatMessages, isAgentAutoApprove, isAgentUndoable, isChatBusy, retryLastChat, sendAgentChat, setAgentAutoApprove, stopAgentChat, subscribeChat } from '../features/ai'
 import { promptText } from '../features/prompt'
 import type { AgentTask, Delegation, MemoryFact } from '@shared/types'
 
@@ -14,6 +14,26 @@ async function exportMarkdown(content: string): Promise<void> {
     if (r.canceled || !r.path) return
     await api.writeFile(r.path, content)
     store.notify('已导出 Markdown：' + (r.path.split(/[/\\]/).pop() ?? r.path))
+  } catch (e) {
+    store.notify('导出失败：' + String((e as Error)?.message ?? e), 5000)
+  }
+}
+
+/** 把整个对话（你/AI 全部消息）拼接成 Markdown 导出 */
+async function exportConversation(): Promise<void> {
+  try {
+    const msgs = getChatMessages()
+    if (msgs.length === 0) {
+      store.notify('暂无对话可导出', 3000)
+      return
+    }
+    const md = msgs
+      .map((m) => '## ' + (m.role === 'user' ? '你' : 'AI') + '\n\n' + (m.content ?? '') + (m.tools?.length ? '\n\n<details><summary>工具调用</summary>\n\n' + m.tools.map((t) => '- `' + t.name + '`').join('\n') + '\n</details>' : ''))
+      .join('\n\n---\n\n')
+    const r = await api.saveDialog('sample-text-对话.md')
+    if (r.canceled || !r.path) return
+    await api.writeFile(r.path, md)
+    store.notify('已导出对话：' + (r.path.split(/[/\\]/).pop() ?? r.path))
   } catch (e) {
     store.notify('导出失败：' + String((e as Error)?.message ?? e), 5000)
   }
@@ -165,6 +185,7 @@ export function AiChatPanel() {
           <button className="ai-chat-clear" onClick={() => setShowToolbox(!showToolbox)}>🧰 工具箱</button>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+          <button className="ai-chat-clear" onClick={() => void exportConversation()} title="导出整个对话为 Markdown">⬇ 导出</button>
           <button className="ai-chat-clear" onClick={() => clearChat()}>清空</button>
           <button className="ai-close" onClick={() => store.setAiChatOpen(false)}>×</button>
         </div>
@@ -297,6 +318,9 @@ export function AiChatPanel() {
                     ) : m.content || (m.busy ? <span className="ai-thinking-hint">思考中<span className="ai-dots"><i>·</i><i>·</i><i>·</i></span></span> : '')}
                     {m.error && m.content && /apiKey|未配置|配置/.test(m.content) ? (
                       <button className="ai-chat-clear ai-auto-on" style={{ marginTop: 8 }} onClick={() => store.setSettingsOpen(true)}>⚙️ 打开设置</button>
+                    ) : null}
+                    {m.error && m.content && !/apiKey|未配置|配置/.test(m.content) && m.content !== '（已停止）' ? (
+                      <button className="ai-chat-clear" style={{ marginTop: 8 }} onClick={() => retryLastChat()}>🔄 重试</button>
                     ) : null}
                   </div>
                 </div>

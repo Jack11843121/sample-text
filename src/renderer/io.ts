@@ -118,16 +118,10 @@ export async function restoreWorkspace(): Promise<void> {
   if (ws.activeFile && store.getState().documents.has(ws.activeFile)) {
     store.setActivePath(ws.activeFile)
   }
-  // 文件夹 + 递归监听是对超大目录(如 /Users/jack/Work 29GB)极慢的操作，
-  // 延迟到窗口显示之后再异步执行，绝不阻塞启动
+  // 文件夹树：启动时就在启动窗里加载完（跳过递归监听，只读顶层，不阻塞大目录）
   const folders = (ws.folders ?? []).filter(Boolean)
-  if (folders.length > 0) {
-    setTimeout(() => {
-      for (const f of folders) {
-        // 启动恢复：只恢复文件夹树到侧栏，不递归监听（大目录监听是启动卡顿元凶）
-        void openFolder(f, { watch: false }).catch(() => {})
-      }
-    }, 800)
+  for (const f of folders) {
+    await openFolder(f, { watch: false }).catch(() => {})
   }
 }
 

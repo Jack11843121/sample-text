@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, shell, session } from 'electron'
+import { app, BrowserWindow, Menu, shell, session, ipcMain } from 'electron'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
@@ -160,13 +160,21 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    signalSplashReady()
-    if (!HEADLESS) {
+    reportProgress(90, '正在加载工作区…')
+    if (HEADLESS) return
+    // 等渲染层完成启动准备(工作区/文件/文件夹树全部就绪)后再显示主窗口，体验更顺滑
+    let shown = false
+    const show = (): void => {
+      if (shown) return
+      shown = true
       win.show()
       win.focus()
       win.moveTop()
       if (process.platform === 'darwin') app.focus({ steal: true })
+      signalSplashReady()
     }
+    ipcMain.once('app.ready', show)
+    setTimeout(show, 3000) // 兜底：渲染层若卡住，3s 后强制显示
   })
   win.webContents.once('did-finish-load', () => {
     logStage('did-finish-load')

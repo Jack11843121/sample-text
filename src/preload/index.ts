@@ -119,6 +119,8 @@ const api: SampleTextApi = {
   copyPath: (path: string) => invoke<void>('app.copyPath', path),
   copyText: (text: string) => invoke<void>('app.copyText', text),
   confirm: (message: string) => ipcRenderer.sendSync('dialog.confirm', message) as boolean,
+  // 渲染层完成启动准备(工作区/文件/文件夹树都加载好)后通知主进程：显示主窗口 + 关闭启动窗
+  appReady: () => ipcRenderer.send('app.ready'),
 
   on: (channel: string, listener: (...args: unknown[]) => void) => {
     const wrapped = (_event: unknown, ...args: unknown[]): void => listener(...args)

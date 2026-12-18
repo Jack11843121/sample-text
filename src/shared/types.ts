@@ -384,6 +384,7 @@ export interface SampleTextApi {
   copyPath(path: string): Promise<void>
   copyText(text: string): Promise<void>
   confirm(message: string): boolean
+  appReady(): void
 
   // 事件订阅（安全封装 ipcRenderer）
   on(channel: string, listener: (...args: unknown[]) => void): () => void

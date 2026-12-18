@@ -68,12 +68,21 @@ export default function App() {
     document.documentElement.dataset.platform = window.sampleText.platform
     void api.settingsGet().then((user) => store.setUserSettings(user))
 
-    void restoreWorkspace()
-    void restoreChatHistory()
-
     // 默认强制深色（Sublime 深色系），不跟随系统浅色
     store.setThemeBase('dark')
     initDiagnostics()
+
+    // 所有启动准备(工作区/文件/文件夹树/会话)完成后，通知主进程显示主窗口、关闭启动窗
+    void (async () => {
+      try {
+        await restoreWorkspace()
+        await restoreChatHistory()
+      } catch (e) {
+        console.warn('[startup] 恢复会话失败', e)
+      } finally {
+        requestAnimationFrame(() => window.sampleText.appReady())
+      }
+    })()
   }, [])
 
   useEffect(() => {

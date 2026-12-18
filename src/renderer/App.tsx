@@ -32,10 +32,15 @@ const api = window.sampleText
 // 关键：必须在 React 挂载前注册「用本应用打开文件」监听——macOS/Windows 通过
 // 「打开方式」或拖入图标启动时，主进程在 did-finish-load 就会下发路径；若等到
 // useEffect 才注册监听，首帧的路径消息会被丢掉，表现为文件打不开。
+// 启动阶段收到的路径先入队，等「恢复工作区」完成后再打开，确保它是最终激活的 tab（不被旧文件覆盖）
+const pendingOpenQueue: string[] = []
+let appInitialized = false
 api.on(IPC.APP_OPEN_FILE, (paths) => {
   const list = (Array.isArray(paths) ? paths : [paths]) as string[]
-  for (const p of list) {
-    void openFile(p)
+  if (appInitialized) {
+    for (const p of list) void openFile(p)
+  } else {
+    pendingOpenQueue.push(...list)
   }
 })
 
@@ -72,7 +77,7 @@ export default function App() {
     store.setThemeBase('dark')
     initDiagnostics()
 
-    // 所有启动准备(工作区/文件/文件夹树/会话)完成后，通知主进程显示主窗口、关闭启动窗
+    // 所有启动准备(工作区/文件/文件夹树/会话)完成后，打开「打开方式」传入的文件，再通知主进程显示主窗口
     void (async () => {
       try {
         await restoreWorkspace()
@@ -80,6 +85,10 @@ export default function App() {
       } catch (e) {
         console.warn('[startup] 恢复会话失败', e)
       } finally {
+        appInitialized = true
+        for (const p of pendingOpenQueue.splice(0)) {
+          await openFile(p)
+        }
         requestAnimationFrame(() => window.sampleText.appReady())
       }
     })()

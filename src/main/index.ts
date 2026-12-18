@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, shell, session, ipcMain } from 'electron'
+import { app, BrowserWindow, Menu, shell, session } from 'electron'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
@@ -197,28 +197,18 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    setSplashStage('正在加载工作区…', 90)
     if (HEADLESS) return
-    // 等渲染层完成启动准备(工作区/文件/文件夹树全部就绪)后再显示主窗口，体验更顺滑
-    let shown = false
-    const show = (): void => {
-      if (shown || win.isDestroyed()) return
-      shown = true
-      try {
-        destroySplash()
-        win.show()
-        win.focus()
-        win.moveTop()
-        if (process.platform === 'darwin') app.focus({ steal: true })
-      } catch { /* 窗口可能已被销毁 */ }
-    }
-    const onReady = (): void => {
-      ipcMain.removeListener('app.ready', onReady)
-      show()
-    }
-    ipcMain.on('app.ready', onReady)
-    win.on('closed', () => ipcMain.removeListener('app.ready', onReady))
-    setTimeout(show, 3000) // 兜底：渲染层若卡住，3s 后强制显示
+    // 首帧可绘制就立即显示主窗口（不再等工作区/文件夹树恢复完，避免窗口傻等 500ms+）
+    // 文件/目录树由渲染层渐进加载
+    setSplashStage('正在加载工作区…', 96)
+    try {
+      destroySplash()
+      win.show()
+      win.focus()
+      win.moveTop()
+      if (process.platform === 'darwin') app.focus({ steal: true })
+      logStage('window-shown')
+    } catch { /* 窗口可能已被销毁 */ }
   })
   win.webContents.once('did-finish-load', () => {
     logStage('did-finish-load')

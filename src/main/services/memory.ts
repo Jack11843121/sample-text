@@ -76,5 +76,5 @@ export async function searchMemoryFacts(query: string): Promise<MemoryFact[]> {
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits || b.f.createdAt - a.f.createdAt)
     .map((x) => x.f)
-    .slice(0, 20)
+    .slice(0, 50)
 }

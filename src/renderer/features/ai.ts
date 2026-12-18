@@ -442,7 +442,7 @@ export function sendChat(text: string): void {
   if (editor && model) {
     const sel = editor.getSelection()
     if (sel && !sel.isEmpty()) {
-      ctx += '\n当前选中内容：\n```\n' + model.getValueInRange(sel).slice(0, 3000) + '\n```'
+      ctx += '\n当前选中内容：\n```\n' + model.getValueInRange(sel).slice(0, 30000) + '\n```'
     }
   }
   const sys = '你是运行在本地编辑器里的 AI 文本/代码助手，回答简洁、准确、有条理。' + ctx
@@ -501,7 +501,7 @@ export function sendAgentChat(text: string): void {
   if (editor && model) {
     const sel = editor.getSelection()
     if (sel && !sel.isEmpty()) {
-      ctx += '\n当前选中内容：\n```\n' + model.getValueInRange(sel).slice(0, 3000) + '\n```'
+      ctx += '\n当前选中内容：\n```\n' + model.getValueInRange(sel).slice(0, 30000) + '\n```'
     }
   }
 
@@ -558,7 +558,7 @@ export function sendAgentChat(text: string): void {
 
   const sys = '你是运行在本地编辑器里的个人助手，可用工具读取文件/列目录/搜索项目来回答问题。回答时请依据工具返回的真实内容。' + ctx
   // 只带最近 20 条历史，避免长对话 token 爆炸
-  const history = chatMessages.filter((m) => !m.busy && m.content && !m.error).slice(-20)
+  const history = chatMessages.filter((m) => !m.busy && m.content && !m.error).slice(-50)
   const conv: AiMessage[] = [
     { role: 'system', content: sys },
     ...history.map((m) => ({ role: m.role, content: m.content }))

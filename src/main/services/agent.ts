@@ -163,7 +163,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (!st.exists) return '（路径不存在：' + p + '）'
       if (st.isDirectory) return '（这是一个目录，不是文件，请用 list_dir 查看其内容）'
       const r = await readFile(p)
-      return r.content ? truncate(r.content, 8000) : '（空文件）'
+      return r.content ? truncate(r.content, 100000) : '（空文件）'
     }
     if (name === 'list_dir') {
       const p = String(args.path ?? '')
@@ -171,13 +171,13 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (!st.exists) return '（路径不存在：' + p + '）'
       if (!st.isDirectory) return '（这是一个文件，不是目录：' + p + '）'
       const items = await readDir(p)
-      const lines = items.slice(0, 200).map((n) => n.name + (n.isDirectory ? '/' : ''))
+      const lines = items.slice(0, 2000).map((n) => n.name + (n.isDirectory ? '/' : ''))
       return lines.length ? lines.join('\n') : '（目录为空）'
     }
     if (name === 'search_files') {
       const hits = await findInFiles([String(args.path ?? '')], { query: String(args.query ?? '') })
       if (hits.length === 0) return '（无匹配）'
-      return hits.slice(0, 30).map((h) => `${h.path}:${h.line}: ${h.text.trim()}`).join('\n')
+      return hits.slice(0, 200).map((h) => `${h.path}:${h.line}: ${h.text.trim()}`).join('\n')
     }
     if (name === 'edit_file') {
       const p = String(args.path ?? '')
@@ -243,7 +243,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       // 默认在用户主目录执行，而非应用安装目录；模型可在 cwd 里指定项目目录
       const r = await execAsync(cmd, { cwd: cwd || homedir(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
       const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
-      return out.trim() ? truncate(out, 6000) : '（命令执行完毕，无输出）'
+      return out.trim() ? truncate(out, 20000) : '（命令执行完毕，无输出）'
     }
     if (name === 'remember') {
       const f = await addMemoryFact(String(args.text ?? ''))
@@ -252,7 +252,7 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
     if (name === 'recall') {
       const facts = await searchMemoryFacts(String(args.query ?? ''))
       if (facts.length === 0) return '（没有相关记忆）'
-      return facts.slice(0, 12).map((f) => '- ' + f.text).join('\n')
+      return facts.slice(0, 50).map((f) => '- ' + f.text).join('\n')
     }
     if (name === 'update_tasks') {
       const raw = Array.isArray(args.tasks) ? args.tasks : []
@@ -332,7 +332,7 @@ export function startAgent(
       try {
         const recent = await searchMemoryFacts('')
         if (recent.length > 0) {
-          memoryCtx = '\n\n【你的长期记忆（用户偏好/技术栈/项目约定，回答时自动参考）】\n' + recent.slice(0, 10).map((f) => '- ' + f.text).join('\n')
+          memoryCtx = '\n\n【你的长期记忆（用户偏好/技术栈/项目约定，回答时自动参考）】\n' + recent.slice(0, 50).map((f) => '- ' + f.text).join('\n')
         }
       } catch {
         /* 忽略记忆加载失败 */
@@ -353,7 +353,7 @@ export function startAgent(
       ]
       const allTools: ToolDef[] = [...TOOLS, ...(pluginTools ?? [])]
 
-      for (let step = 0; step < 10; step++) {
+      for (let step = 0; step < 50; step++) {
         if (isCancelled(reqId)) { onError('已停止'); return }
         const primary = getAgentModel(cfg)
         const fallback = getAgentFallbackModel(cfg)
@@ -404,7 +404,7 @@ export function startAgent(
             } else {
               result = await executeTool(reqId, t.name, parsed)
             }
-            onEvent({ type: 'tool_result', name: t.name, result: truncate(result, 4000) })
+            onEvent({ type: 'tool_result', name: t.name, result: truncate(result, 20000) })
             conv.push({ role: 'tool', tool_call_id: t.id, content: result })
           }
           continue

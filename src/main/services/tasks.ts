@@ -24,7 +24,7 @@ export async function listAgentTasks(): Promise<AgentTask[]> {
 }
 
 export async function replaceAgentTasks(items: { title: string; status: 'pending' | 'in_progress' | 'done' }[]): Promise<AgentTask[]> {
-  const tasks: AgentTask[] = items.slice(0, 20).map((it, i) => ({
+  const tasks: AgentTask[] = items.slice(0, 50).map((it, i) => ({
     id: 't' + Date.now() + '-' + i,
     title: String(it.title).slice(0, 200),
     status: it.status

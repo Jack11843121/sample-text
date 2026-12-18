@@ -84,7 +84,7 @@ export function subscribeDelegations(l: () => void): () => void {
 }
 
 export function listDelegations(): Delegation[] {
-  return items.slice(0, 200)
+  return items.slice(0, 500)
 }
 
 /** 清除已结束（done/error/canceled）的委派记录 */

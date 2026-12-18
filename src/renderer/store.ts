@@ -183,7 +183,7 @@ export class AppStore {
         macroRecording: false,
         statusMessage: null,
         treeVersion: 0,
-        aiChatOpen: true,
+        aiChatOpen: false,
         agentManagerOpen: false,
         outlineVisible: false,
         settingsOpen: false,

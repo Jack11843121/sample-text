@@ -27,6 +27,22 @@ function isIgnored(path: string): boolean {
   return DEFAULT_IGNORED.some((re) => re.test(path))
 }
 
+// 二进制/图片/压缩包/音视频等扩展名：列文件时直接跳过，避免「搜索文件/符号」时把 rar/png/docx 也列出来
+const BINARY_EXT = new Set([
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'icns', 'tiff', 'heic', 'heif',
+  'zip', 'tar', 'gz', 'bz2', '7z', 'rar', 'xz', 'zst',
+  'exe', 'dll', 'so', 'dylib', 'o', 'a', 'lib', 'class', 'bin', 'wasm', 'pyc', 'pyo',
+  'mp3', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'flac', 'webm', 'm4a', 'm4v', 'wmv',
+  'ttf', 'otf', 'woff', 'woff2', 'eot',
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+  'db', 'sqlite', 'sqlite3', 'dmg', 'iso', 'pkg', 'jar', 'war', 'apk', 'ipa', 'aab'
+])
+function isBinaryPath(path: string): boolean {
+  const dot = path.lastIndexOf('.')
+  if (dot <= 0) return false
+  return BINARY_EXT.has(path.slice(dot + 1).toLowerCase())
+}
+
 function detectEncoding(buf: Buffer): { encoding: Encoding; text: string } {
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     // UTF-8 BOM：剥掉 BOM 字符，避免保存时 writeFile 再加一次导致双重 BOM
@@ -163,7 +179,7 @@ export async function listFiles(root: string): Promise<string[]> {
         continue
       }
       if (ent.isDirectory()) await walk(full)
-      else out.push(full)
+      else if (!isBinaryPath(full)) out.push(full)
     }
   }
   await walk(root)

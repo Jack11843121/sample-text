@@ -59,7 +59,12 @@ if (!gotLock) {
   function focusOrOpen(paths: string[]): void {
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore()
+      // 关键：单实例唤醒时强制重显/置顶，避免被隐藏窗口或僵尸窗口坑到「图标跳、没窗口」
+      if (!mainWindow.isVisible()) mainWindow.show()
+      mainWindow.show()
       mainWindow.focus()
+      mainWindow.moveTop()
+      if (process.platform === 'darwin') app.focus({ steal: true })
       if (paths.length > 0) {
         mainWindow.webContents.send(IPC.APP_OPEN_FILE, paths)
       }

@@ -337,9 +337,19 @@ export function startAgent(
       } catch {
         /* 忽略记忆加载失败 */
       }
+      // 合并渲染层注入的「当前项目/当前文件/当前选区」上下文（渲染层以 system 消息传入），
+      // 避免出现两条 system 导致上下文被 API 忽略
+      let rendererCtx = ''
+      const userMsgs = messages.filter((m) => {
+        if (m.role === 'system') {
+          rendererCtx += '\n\n' + m.content
+          return false
+        }
+        return true
+      })
       const conv: WireMessage[] = [
-        { role: 'system', content: SYSTEM_PROMPT + memoryCtx },
-        ...messages.map((m) => ({ role: m.role, content: m.content }))
+        { role: 'system', content: SYSTEM_PROMPT + memoryCtx + rendererCtx },
+        ...userMsgs.map((m) => ({ role: m.role, content: m.content }))
       ]
       const allTools: ToolDef[] = [...TOOLS, ...(pluginTools ?? [])]
 

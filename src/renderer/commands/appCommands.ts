@@ -260,7 +260,7 @@ reg({ command: 'toggle_vim_mode', title: 'Vim Mode', category: 'Tools' }, () => 
 // ---- 自动更新 ----
 api.on(IPC.UPDATE_STATE, (payload) => {
   const p = payload as { state: string; version?: string; message?: string }
-  if (p.state === 'available') store.notify(`发现新版本 ${p.version ?? ''}，正在下载…`, 6000)
+  if (p.state === 'available') store.notify(`发现新版本 ${p.version ?? ''}（点菜单「检查更新」去下载）`, 8000)
   else if (p.state === 'downloaded') store.notify(`新版本 ${p.version ?? ''} 已就绪，退出时自动安装`, 6000)
   else if (p.state === 'none') store.notify('已是最新版本', 3000)
   else if (p.state === 'error') store.notify(`更新检查失败：${p.message ?? '未知错误'}`, 5000)

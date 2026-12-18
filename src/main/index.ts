@@ -6,6 +6,7 @@ import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
 import { SPLASH_BG } from './splashBg'
+import { backgroundCheckForUpdates } from './services/updater'
 import { IPC } from '../shared/types'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
@@ -103,6 +104,11 @@ if (HEADLESS) {
 
     if (HEADLESS) {
       void runHeadlessSelfCheck(mainWindow)
+    } else {
+      // 启动 8 秒后静默后台检查更新，有新版本在状态栏提示（不弹窗、不阻塞）
+      setTimeout(() => {
+        void backgroundCheckForUpdates()
+      }, 8000)
     }
 
     const initial = [...parseOpenPaths(process.argv), ...pendingOpenPaths]

@@ -77,6 +77,24 @@ export async function checkForUpdates(): Promise<void> {
   if (r.response === 0) void shell.openExternal(url)
 }
 
+/** 启动后静默后台检查更新：只发状态不弹窗，有新版本让渲染层在状态栏提示 */
+export async function backgroundCheckForUpdates(): Promise<void> {
+  const current = app.getVersion()
+  try {
+    const res = await fetch('https://api.github.com/repos/Jack11843121/sample-text/releases/latest', {
+      headers: { 'User-Agent': 'sample-text', Accept: 'application/vnd.github+json' }
+    })
+    if (!res.ok) return
+    const data = (await res.json()) as { tag_name?: string }
+    const latest = String(data.tag_name ?? '').replace(/^v/, '')
+    if (latest && latest !== current) {
+      send(IPC.UPDATE_STATE, { state: 'available', version: latest })
+    }
+  } catch {
+    /* 静默失败，不影响启动 */
+  }
+}
+
 export function quitAndInstall(): void {
   try {
     autoUpdater.quitAndInstall()

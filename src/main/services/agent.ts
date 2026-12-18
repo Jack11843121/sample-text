@@ -173,12 +173,15 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (st.isDirectory) return '（这是一个目录，不是文件，请用 list_dir 查看其内容）'
       const r = await readFile(p)
       if (!r.content) return '（空文件）'
-      // 分页读取：按行号切分，避免把超大文件一次性塞进上下文
-      const allLines = r.content.split('\n')
-      const total = allLines.length
-      const offset = Math.max(1, Math.floor(Number(args.offset) || 1))
+      // 分页读取：按行号切分；去掉「末尾换行」造成的多一个空行
+      const rawLines = r.content.split('\n')
+      if (rawLines.length > 1 && rawLines[rawLines.length - 1] === '') rawLines.pop()
+      const total = rawLines.length
+      if (total === 0) return '（空文件）'
+      let offset = Math.max(1, Math.floor(Number(args.offset) || 1))
+      if (offset > total) offset = total // offset 越界兜底，避免「显示第 999-1 行」这类怪提示
       const limit = Math.min(1500, Math.max(1, Math.floor(Number(args.limit) || 300)))
-      const slice = allLines.slice(offset - 1, offset - 1 + limit)
+      const slice = rawLines.slice(offset - 1, offset - 1 + limit)
       const endLine = Math.min(total, offset - 1 + slice.length)
       const note = `【${p} 共 ${total} 行，本次显示第 ${offset}-${endLine} 行${endLine < total ? '；后面还有，请用 offset=' + (endLine + 1) + ' 继续读' : ''}】`
       return note + '\n' + slice.join('\n')
@@ -422,8 +425,12 @@ export function startAgent(
               const ok = await Promise.race([
                 ap.promise,
                 new Promise<boolean>((resolve) => {
-                  if (ac.signal.aborted) resolve(false)
-                  else ac.signal.addEventListener('abort', () => resolve(false), { once: true })
+                  const done = (v: boolean): void => {
+                    waiters.delete(ap.id) // 取消路径也要清掉 waiter，避免泄漏
+                    resolve(v)
+                  }
+                  if (ac.signal.aborted) done(false)
+                  else ac.signal.addEventListener('abort', () => done(false), { once: true })
                 })
               ])
               if (isCancelled(reqId)) { onError('已停止'); return }

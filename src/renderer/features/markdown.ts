@@ -21,9 +21,9 @@ export function renderMarkdown(text: string): string {
 const MD_ALLOWED_TAGS = [
   'p', 'br', 'strong', 'em', 'b', 'i', 'u', 's', 'del', 'code', 'pre', 'blockquote',
   'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a',
-  'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'span', 'div', 'img'
+  'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'span', 'div', 'img', 'input'
 ]
-const MD_ALLOWED_ATTR = ['href', 'title', 'class', 'colspan', 'rowspan', 'src', 'alt', 'width', 'height']
+const MD_ALLOWED_ATTR = ['href', 'title', 'class', 'colspan', 'rowspan', 'src', 'alt', 'width', 'height', 'type', 'checked', 'disabled']
 
 /** 用 DOMPurify 白名单消毒不可信的 AI 输出（手写正则可被绕过，这里彻底拦 script/事件/javascript:） */
 export function renderChatMarkdown(text: string): string {

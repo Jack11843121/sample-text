@@ -596,18 +596,25 @@ export function stopAgentChat(): void {
 /** 重试最后一条用户消息（出错后一键重发） */
 export function retryLastChat(): void {
   if (chatBusy) return
-  let last = ''
+  let lastIdx = -1
   for (let i = chatMessages.length - 1; i >= 0; i--) {
     if (chatMessages[i].role === 'user') {
-      last = chatMessages[i].content
+      lastIdx = i
       break
     }
   }
+  if (lastIdx < 0) return
+  const last = chatMessages[lastIdx].content
   if (!last.trim()) return
-  // 去掉末尾那条出错的 assistant 消息，避免重复
+  // 去掉末尾那条出错的 assistant 消息（及其上面那条用户消息），sendAgentChat 会重新追加，避免重复
   const tail = chatMessages[chatMessages.length - 1]
   if (tail && tail.role === 'assistant' && tail.error) {
     chatMessages = chatMessages.slice(0, -1)
+    // 若它上一条正是这条用户消息，也去掉
+    const prev = chatMessages[chatMessages.length - 1]
+    if (prev && prev.role === 'user' && prev.content === last) {
+      chatMessages = chatMessages.slice(0, -1)
+    }
   }
   sendAgentChat(last)
 }

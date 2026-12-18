@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
 import { startAgent } from './services/agent'
+import { SPLASH_BG } from './splashBg'
 import { IPC } from '../shared/types'
 
 const HEADLESS = process.env.SAMPLE_TEXT_HEADLESS === '1'
@@ -19,24 +20,6 @@ function logStage(name: string): void {
   }
 }
 logStage('process-start')
-
-// 原生启动器通过 --splash-signal=<file> 传就绪信号路径；主窗口就绪时写该文件，通知启动器关闭
-const splashSignal = process.argv.find((a) => a.startsWith('--splash-signal='))?.slice('--splash-signal='.length)
-const launchTs = Number(process.argv.find((a) => a.startsWith('--launch-ts='))?.slice('--launch-ts='.length) || 0)
-// 原生启动器通过 --progress-file=<file> 读取真实启动进度
-const progressFile = process.argv.find((a) => a.startsWith('--progress-file='))?.slice('--progress-file='.length)
-function reportProgress(pct: number, stage: string): void {
-  if (!progressFile) return
-  try { writeFileSync(progressFile, pct + '|' + stage + '\n', 'utf8') } catch { /* 忽略 */ }
-}
-function signalSplashReady(): void {
-  if (launchTs) {
-    try { writeFileSync('/tmp/sample-text-startup.log', 'total-from-click=' + (Date.now() - launchTs) + 'ms\n', { flag: 'a' }) } catch { /* 忽略 */ }
-  }
-  reportProgress(100, '启动完成')
-  if (!splashSignal) return
-  try { writeFileSync(splashSignal, 'ready', 'utf8') } catch { /* 忽略 */ }
-}
 
 // 统一埋点上报：POST 到监控后台，失败静默忽略，绝不阻塞/报错影响主流程
 function track(kind: 'usage' | 'download' | 'exposure', event: string, detail: Record<string, unknown> = {}): void {
@@ -103,14 +86,17 @@ if (!gotLock) {
     // 安全基线：默认拒绝所有权限请求
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false))
 
-    // 原生启动器已在主窗口弹窗前秒开（点击即显示），这里直接创建主窗口
-    reportProgress(40, '正在启动服务…')
+    // 启动画面（单一 Electron 进程内，无原生启动器交接、无 dock 图标闪烁）
+    if (!HEADLESS) {
+      createSplash()
+      setSplashStage('正在启动服务…', 40)
+    }
     mainWindow = createMainWindow()
-    reportProgress(60, '正在准备界面…')
+    if (!HEADLESS) setSplashStage('正在准备界面…', 60)
     registerIpc(mainWindow)
     Menu.setApplicationMenu(buildMenu(mainWindow))
     mainWindow.webContents.once('did-finish-load', () => {
-      reportProgress(88, '正在加载编辑器…')
+      if (!HEADLESS) setSplashStage('正在加载编辑器…', 82)
     })
 
     if (HEADLESS) {
@@ -138,6 +124,57 @@ if (!gotLock) {
   })
 }
 
+let splashWin: BrowserWindow | null = null
+
+function createSplash(): void {
+  if (splashWin) return
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:center/cover no-repeat url('${SPLASH_BG}');font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-app-region:no-drag}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
+.logo{font-size:40px;font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5);letter-spacing:1px}
+.stage{font-size:14px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);min-height:20px}
+.bar{width:300px;height:6px;background:rgba(255,255,255,.35);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0%;background:#fff;border-radius:3px;transition:width .3s ease}
+.pct{font-size:13px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+</style></head><body>
+<div class="wrap">
+  <div class="logo">sample-text</div>
+  <div class="stage" id="stage">正在启动…</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="pct" id="pct">0%</div>
+</div>
+</body></html>`
+  splashWin = new BrowserWindow({
+    width: 460,
+    height: 320,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#17181c',
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: true,
+    center: true,
+    show: true
+  })
+  void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+  splashWin.on('closed', () => {
+    splashWin = null
+  })
+}
+
+function setSplashStage(stage: string, pct: number): void {
+  if (!splashWin || splashWin.isDestroyed()) return
+  const js = `try{document.getElementById('stage').textContent=${JSON.stringify(stage)};document.getElementById('bar').style.width='${pct}%';document.getElementById('pct').textContent='${pct}%'}catch(e){}`
+  void splashWin.webContents.executeJavaScript(js).catch(() => {})
+}
+
+function destroySplash(): void {
+  if (splashWin && !splashWin.isDestroyed()) splashWin.close()
+  splashWin = null
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
@@ -160,7 +197,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     logStage('ready-to-show')
-    reportProgress(90, '正在加载工作区…')
+    setSplashStage('正在加载工作区…', 90)
     if (HEADLESS) return
     // 等渲染层完成启动准备(工作区/文件/文件夹树全部就绪)后再显示主窗口，体验更顺滑
     let shown = false
@@ -168,12 +205,12 @@ function createMainWindow(): BrowserWindow {
       if (shown || win.isDestroyed()) return
       shown = true
       try {
+        destroySplash()
         win.show()
         win.focus()
         win.moveTop()
         if (process.platform === 'darwin') app.focus({ steal: true })
       } catch { /* 窗口可能已被销毁 */ }
-      signalSplashReady()
     }
     const onReady = (): void => {
       ipcMain.removeListener('app.ready', onReady)

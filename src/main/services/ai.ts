@@ -374,10 +374,17 @@ export async function streamChatWithTools(
         }
         if (Array.isArray(delta.tool_calls)) {
           for (const tc of delta.tool_calls) {
-            const idx = typeof tc.index === 'number' ? tc.index : 0
-            const slot = acc[idx] ?? (acc[idx] = { id: '', name: '', arguments: '' })
+            // 优先按 id 精准定位同一工具调用；无 id 才退回 index；都不明确则新建槽位
+            let slot: { id: string; name: string; arguments: string } | undefined
+            if (tc.id) slot = acc.find((s) => s != null && s.id === tc.id)
+            if (!slot && typeof tc.index === 'number') slot = acc[tc.index]
+            if (!slot) {
+              slot = { id: tc.id ?? '', name: '', arguments: '' }
+              if (typeof tc.index === 'number') acc[tc.index] = slot
+              else acc.push(slot)
+            }
             if (tc.id) slot.id = tc.id
-            if (tc.function?.name) slot.name += tc.function.name
+            if (tc.function?.name) slot.name = tc.function.name // 覆盖而非累加，避免 name 被重复拼接
             if (tc.function?.arguments) slot.arguments += tc.function.arguments
           }
         }
@@ -386,5 +393,5 @@ export async function streamChatWithTools(
       }
     }
   }
-  return { content: content || null, toolCalls: acc.filter(Boolean) }
+  return { content: content || '', toolCalls: acc.filter(Boolean) }
 }

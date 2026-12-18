@@ -64,16 +64,14 @@ function emit(): void {
 }
 
 function trimItems(): void {
-  // 超出上限时，从队尾（最旧）丢弃已结束的
+  // 超出上限时，先丢弃已结束(done/error)的
   if (items.length <= MAX_DELEGS) return
-  let i = items.length - 1
-  while (items.length > MAX_DELEGS && i >= 0) {
+  for (let i = items.length - 1; i >= 0 && items.length > MAX_DELEGS; i--) {
     const s = items[i].status
     if (s === 'done' || s === 'error') items.splice(i, 1)
-    i--
   }
-  // 若仍超（几乎不可能），硬截断
-  if (items.length > MAX_DELEGS) items.length = MAX_DELEGS
+  // 仍超限时，从最旧的头部丢弃，保留最新的进行中(queued/running)任务
+  while (items.length > MAX_DELEGS) items.shift()
 }
 
 export function subscribeDelegations(l: () => void): () => void {

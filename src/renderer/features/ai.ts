@@ -498,6 +498,13 @@ export function sendAgentChat(text: string): void {
   const folder = store.getState().folderPaths[0]
   if (folder) ctx += '\n当前项目目录：' + folder
   if (path) ctx += '\n当前文件/目录：' + path
+  // 其它已打开的文件标签，帮 Agent 理解用户正在处理什么（最多 10 个，用文件名更紧凑）
+  const otherTabs = store
+    .getState()
+    .tabOrder.filter((p) => !p.startsWith('untitled://') && p !== path)
+    .slice(0, 10)
+    .map((p) => p.split(/[/\\]/).pop())
+  if (otherTabs.length > 0) ctx += '\n其它已打开的文件：' + otherTabs.join('、')
   if (editor && model) {
     const sel = editor.getSelection()
     if (sel && !sel.isEmpty()) {
@@ -551,7 +558,11 @@ export function sendAgentChat(text: string): void {
     if (e.reqId !== reqId) return
     finished = true
     offStream(); offDone(); offErr()
-    chatMessages = chatMessages.map((m) => (m.id === asstMsg.id ? { ...m, content: '⚠️ ' + e.message, busy: false, error: true } : m))
+    // 用户主动「停止」不算错误，不要用 ⚠️ 红色错误样式显示
+    const stopped = e.message === '已停止'
+    chatMessages = chatMessages.map((m) =>
+      m.id === asstMsg.id ? { ...m, content: stopped ? (m.content || '（已停止）') : '⚠️ ' + e.message, busy: false, error: !stopped } : m
+    )
     chatBusy = false
     notifyChat()
   })

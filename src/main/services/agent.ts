@@ -259,9 +259,19 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       const cmd = String(args.command ?? '')
       const cwd = String(args.cwd ?? '')
       // 默认在用户主目录执行，而非应用安装目录；模型可在 cwd 里指定项目目录
-      const r = await execAsync(cmd, { cwd: cwd || homedir(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
-      const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
-      return out.trim() ? truncate(out, 100000) : '（命令执行完毕，无输出）'
+      try {
+        const r = await execAsync(cmd, { cwd: cwd || homedir(), timeout: 30_000, maxBuffer: 2 * 1024 * 1024 })
+        const out = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '')
+        return out.trim() ? truncate(out, 100000) : '（命令执行完毕，无输出）'
+      } catch (e) {
+        // 非零退出：exec 会 reject，但错误对象仍带 stdout/stderr，别把 stdout 丢掉
+        const err = e as { stdout?: string; stderr?: string; code?: number | string; message?: string }
+        const pieces = [err.stdout, err.stderr ? '[stderr] ' + err.stderr : ''].filter((s) => s && s.trim())
+        const body = pieces.join('\n').trim()
+        const codeMsg = err.code != null ? '，退出码 ' + err.code : ''
+        const msg = err.message ? String(err.message).split('\n')[0] : '未知错误'
+        return (body ? truncate(body, 100000) + '\n' : '') + '（命令执行失败' + codeMsg + '：' + msg + '）'
+      }
     }
     if (name === 'remember') {
       const f = await addMemoryFact(String(args.text ?? ''))

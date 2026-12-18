@@ -24,8 +24,16 @@ function notify(title: string, body: string): void {
 const TOOLS: ToolDef[] = [
   {
     name: 'read_file',
-    description: '读取指定文本文件的内容，返回正文。',
-    parameters: { type: 'object', properties: { path: { type: 'string', description: '文件绝对路径' } }, required: ['path'] }
+    description: '读取指定文本文件。默认读前 300 行；大文件务必用 offset(起始行号)+limit(行数) 分页读取，不要一次读全部。',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: '文件绝对路径' },
+        offset: { type: 'integer', description: '起始行号（从 1 开始，默认 1）' },
+        limit: { type: 'integer', description: '读取行数（默认 300，最大 1500）' }
+      },
+      required: ['path']
+    }
   },
   {
     name: 'list_dir',
@@ -113,6 +121,7 @@ const DANGEROUS: ReadonlySet<string> = new Set(['edit_file', 'create_file', 'del
 const SYSTEM_PROMPT =
   '你是「sample-text」里的个人文本/代码助手，可以读写用户的本地文件并执行命令（默认自动执行；关闭自动执行则危险操作会先请你确认），还拥有跨会话的长期记忆。\n' +
   '规则：\n' +
+  '0. 读文件务必高效：read_file 默认只读前 300 行；大文件用 offset/limit 分页读，或先用 search_files 定位关键词、再读附近行，绝不要一次性读整个大文件。\n' +
   '1. 修改文件前务必先用 read_file 读取确认原文；编辑用 edit_file 并保证 oldText 与文件内容完全一致。\n' +
   '2. 当用户表达持久偏好、技术栈、项目约定或重要决策时，用 remember 记住；回答涉及用户偏好或历史时，先用 recall 检索记忆。\n' +
   '3. 处理多步任务时，先用 update_tasks 列计划，边做边更新各步骤状态。\n' +
@@ -163,7 +172,16 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (!st.exists) return '（路径不存在：' + p + '）'
       if (st.isDirectory) return '（这是一个目录，不是文件，请用 list_dir 查看其内容）'
       const r = await readFile(p)
-      return r.content ? truncate(r.content, 300000) : '（空文件）'
+      if (!r.content) return '（空文件）'
+      // 分页读取：按行号切分，避免把超大文件一次性塞进上下文
+      const allLines = r.content.split('\n')
+      const total = allLines.length
+      const offset = Math.max(1, Math.floor(Number(args.offset) || 1))
+      const limit = Math.min(1500, Math.max(1, Math.floor(Number(args.limit) || 300)))
+      const slice = allLines.slice(offset - 1, offset - 1 + limit)
+      const endLine = Math.min(total, offset - 1 + slice.length)
+      const note = `【${p} 共 ${total} 行，本次显示第 ${offset}-${endLine} 行${endLine < total ? '；后面还有，请用 offset=' + (endLine + 1) + ' 继续读' : ''}】`
+      return note + '\n' + slice.join('\n')
     }
     if (name === 'list_dir') {
       const p = String(args.path ?? '')

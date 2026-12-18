@@ -103,11 +103,13 @@ export function persistWorkspace(): void {
 /** 启动时恢复上次打开的会话 */
 export async function restoreWorkspace(): Promise<void> {
   const ws = await api.loadWorkspace()
-  // 系统保护目录（下载/桌面/文档）直接读文件会触发 macOS 每次启动弹「访问文件夹」授权，跳过
-  const PROTECTED = ['/Downloads/', '/Desktop/', '/Documents/']
+  // 系统保护目录（下载/桌面/文档）直接读文件会触发 macOS 每次启动弹「访问文件夹」授权，跳过。
+  // 按路径「组件」精确匹配，兼容 / 与 \，避免误杀含这些字符串的普通目录（如 My Documents）
+  const PROTECTED_SEG = new Set(['Downloads', 'Desktop', 'Documents'])
+  const isProtected = (p: string): boolean => p.split(/[/\\]/).some((seg) => PROTECTED_SEG.has(seg))
   // 恢复打开的文件（会话记忆）：只读文件内容、加入标签页，不在启动时同步创建 Monaco 编辑器
   for (const p of ws.openFiles) {
-    if (PROTECTED.some((seg) => p.includes(seg))) continue
+    if (isProtected(p)) continue
     try {
       await openFile(p)
     } catch {

@@ -43,8 +43,8 @@ export function getFocusedPath(): string | null {
     }
   }
   // 兜底：没有「聚焦中」的编辑器时（如 Monaco 懒加载后编辑器未获焦），用当前活动的文件
-  const ap = store.getState().activePath
-  return ap && !ap.startsWith('untitled://') ? ap : null
+  // 注意保留 untitled 路径：保存/关闭未命名新文件时要靠它触发「另存为」
+  return store.getState().activePath ?? null
 }
 
 export async function ensureModel(path: string): Promise<monaco.editor.ITextModel> {

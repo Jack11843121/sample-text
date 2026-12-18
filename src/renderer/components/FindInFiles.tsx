@@ -42,7 +42,7 @@ export function FindInFiles() {
           autoFocus
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') void run()
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) void run()
             if (e.key === 'Escape') store.setFindInFilesOpen(false)
           }}
         />

@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 
 export interface AgentTask {
@@ -30,6 +31,6 @@ export async function replaceAgentTasks(items: { title: string; status: 'pending
   }))
   const p = tasksPath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, JSON.stringify(tasks, null, 2) + '\n', 'utf8')
+  await writeFileAtomic(p, JSON.stringify(tasks, null, 2) + '\n')
   return tasks
 }

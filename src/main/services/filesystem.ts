@@ -1,4 +1,5 @@
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, basename, extname } from 'path'
 import { watch as chokidarWatch, type FSWatcher } from 'chokidar'
 import * as iconv from 'iconv-lite'
@@ -102,7 +103,7 @@ export async function writeFile(path: string, content: string, opts: { encoding?
   else if (encoding === 'utf16le') buf = Buffer.from('\ufeff' + text, 'utf16le')
   else if (encoding === 'gb18030') buf = iconv.encode(text, 'gb18030')
   else buf = Buffer.from(text, 'utf8')
-  await fs.writeFile(path, buf)
+  await writeFileAtomic(path, buf)
 }
 
 export async function existsOk(path: string): Promise<boolean> {
@@ -132,7 +133,17 @@ export async function renamePath(oldPath: string, newPath: string): Promise<void
 /** 递归列出目录下所有文件（用于 Goto Anything / Find in Files），跳过忽略项 */
 export async function listFiles(root: string): Promise<string[]> {
   const out: string[] = []
+  const visited = new Set<string>()
   async function walk(dir: string): Promise<void> {
+    // 用 realpath 去重，防止符号链接成环导致无限递归
+    let real: string
+    try {
+      real = await fs.realpath(dir)
+    } catch {
+      return
+    }
+    if (visited.has(real)) return
+    visited.add(real)
     let entries
     try {
       entries = await fs.readdir(dir, { withFileTypes: true })
@@ -198,9 +209,7 @@ export async function readDir(path: string, gitStatus?: Record<string, GitStatus
   const nodes: TreeNode[] = []
   for (const ent of entries) {
     const full = join(path, ent.name)
-    if (isIgnored(full)) {
-      if (ent.name === 'node_modules' || ent.name === '.git') continue
-    }
+    if (isIgnored(full)) continue
     const kind = await kindOf(full).catch(() => 'file' as NodeKind)
     const isDir = kind === 'directory' || kind === 'symlink-directory'
     nodes.push({

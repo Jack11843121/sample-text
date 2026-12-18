@@ -1,4 +1,5 @@
 import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 marked.setOptions({ gfm: true, breaks: false })
 
@@ -16,18 +17,23 @@ export function renderMarkdown(text: string): string {
   }
 }
 
-/** 简单消毒：去掉 script/style/iframe 与事件属性、javascript: 协议，供渲染不可信的 AI 输出 */
-function sanitizeHtml(html: string): string {
-  return html
-    .replace(/<\s*(script|style|iframe)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*("|')?\s*javascript:[^"'>\s]*(\2)?/gi, '$1="#"')
-}
+// Markdown 渲染白名单（AI 回答用）
+const MD_ALLOWED_TAGS = [
+  'p', 'br', 'strong', 'em', 'b', 'i', 'u', 's', 'del', 'code', 'pre', 'blockquote',
+  'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a',
+  'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'span', 'div', 'img'
+]
+const MD_ALLOWED_ATTR = ['href', 'title', 'class', 'colspan', 'rowspan', 'src', 'alt', 'width', 'height']
 
-/** 渲染 AI 回答为安全 HTML（Markdown/代码块/列表） */
+/** 用 DOMPurify 白名单消毒不可信的 AI 输出（手写正则可被绕过，这里彻底拦 script/事件/javascript:） */
 export function renderChatMarkdown(text: string): string {
   try {
-    return sanitizeHtml(marked.parse(text, { async: false }) as string)
+    const raw = marked.parse(text, { async: false }) as string
+    return DOMPurify.sanitize(raw, {
+      ALLOWED_TAGS: MD_ALLOWED_TAGS,
+      ALLOWED_ATTR: MD_ALLOWED_ATTR,
+      FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'svg', 'math']
+    })
   } catch {
     return text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!)
   }

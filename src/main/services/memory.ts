@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 
 export interface MemoryFact {
@@ -28,7 +29,7 @@ async function readFacts(): Promise<MemoryFact[]> {
 async function writeFacts(facts: MemoryFact[]): Promise<void> {
   const p = memoryPath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, JSON.stringify(facts.slice(0, MAX_FACTS), null, 2) + '\n', 'utf8')
+  await writeFileAtomic(p, JSON.stringify(facts.slice(0, MAX_FACTS), null, 2) + '\n')
 }
 
 /** 最新在前，供 UI/工具友好读取 */

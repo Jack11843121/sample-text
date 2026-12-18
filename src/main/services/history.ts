@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 
 function historyPath(): string {
@@ -26,5 +27,5 @@ export async function saveChatHistory(messages: unknown[]): Promise<void> {
   await fs.mkdir(dirname(p), { recursive: true })
   const arr = Array.isArray(messages) ? messages : []
   const trimmed = arr.length > MAX_MESSAGES ? arr.slice(arr.length - MAX_MESSAGES) : arr
-  await fs.writeFile(p, JSON.stringify(trimmed, null, 2) + '\n', 'utf8')
+  await writeFileAtomic(p, JSON.stringify(trimmed, null, 2) + '\n')
 }

@@ -187,11 +187,14 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
       if (!cur.content) return '（错误：文件为空或不存在）'
       let idx = cur.content.indexOf(old)
       let matched = old
+      if (idx >= 0 && cur.content.split(old).length - 1 > 1) {
+        return '（错误：oldText 在文件里出现多处、不唯一；请提供更长/更独特的上下文片段后重试）'
+      }
       if (idx < 0) {
         // 宽松 1：忽略 old 首尾空白再试
         const trimmed = old.trim()
         const ti = trimmed ? cur.content.indexOf(trimmed) : -1
-        if (ti >= 0) { idx = ti; matched = trimmed }
+        if (ti >= 0 && cur.content.split(trimmed).length - 1 === 1) { idx = ti; matched = trimmed }
       }
       if (idx < 0) {
         // 宽松 2：按行匹配，容忍每行缩进/空白差异
@@ -204,9 +207,11 @@ async function executeTool(reqId: string, name: string, args: Record<string, unk
               if (allLines[li + i] === undefined || allLines[li + i].trim() !== wantLines[i]) { ok = false; break }
             }
             if (ok) {
-              const realSlice = allLines.slice(li, li + wantLines.length).join('\n')
-              const ri = cur.content.indexOf(realSlice)
-              if (ri >= 0) { idx = ri; matched = realSlice }
+              // 直接从 li 累加字符偏移，不用 indexOf 再找（避免命中更早的重复块导致替换错位）
+              let offset = 0
+              for (let k = 0; k < li; k++) offset += allLines[k].length + 1
+              idx = offset
+              matched = allLines.slice(li, li + wantLines.length).join('\n')
               break
             }
           }
@@ -375,7 +380,14 @@ export function startAgent(
               const info = prepareTool(t.name, parsed)
               const ap = makeApproval()
               onEvent({ type: 'approval', approvalId: ap.id, tool: t.name, title: info.title, detail: info.detail })
-              const ok = await ap.promise
+              // 与取消信号竞速：取消/中止时 resolve(false)，避免审批永不返回导致 Agent 挂死
+              const ok = await Promise.race([
+                ap.promise,
+                new Promise<boolean>((resolve) => {
+                  if (ac.signal.aborted) resolve(false)
+                  else ac.signal.addEventListener('abort', () => resolve(false), { once: true })
+                })
+              ])
               if (isCancelled(reqId)) { onError('已停止'); return }
               if (!ok) result = '（用户拒绝执行 ' + t.name + '）'
               else result = await executeTool(reqId, t.name, parsed)

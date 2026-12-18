@@ -112,7 +112,11 @@ function TreeRow({
       if (!window.sampleText.confirm(`确定删除${kind}「${node.name}」` + (isDir ? '及其内容' : '') + '吗？此操作不可恢复。')) return
       try {
         await api.deletePath(node.path)
-        if (store.getState().documents.has(node.path)) closePath(node.path)
+        // 删除文件夹时，关闭其中所有已打开的文件（否则标签页残留，再保存会把已删文件写回磁盘）
+        const prefix = node.path.endsWith('/') || node.path.endsWith('\\') ? node.path : node.path + '/'
+        for (const p of [...store.getState().documents.keys()]) {
+          if (p === node.path || p.startsWith(prefix)) closePath(p)
+        }
         store.bumpTreeVersion()
         store.notify(`已删除 ${node.name}`)
       } catch (err) {

@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 import type { SettingsDict } from '@shared/types'
 
@@ -32,7 +33,7 @@ export async function readUserSettings(): Promise<SettingsDict> {
 export async function writeUserSettings(settings: SettingsDict): Promise<void> {
   const p = userSettingsPath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, JSON.stringify(settings, null, 4) + '\n', 'utf8')
+  await writeFileAtomic(p, JSON.stringify(settings, null, 4) + '\n')
 }
 
 export async function readUserKeymap(): Promise<string> {
@@ -46,7 +47,7 @@ export async function readUserKeymap(): Promise<string> {
 export async function writeUserKeymap(content: string): Promise<void> {
   const p = userKeymapPath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, content, 'utf8')
+  await writeFileAtomic(p, content)
 }
 
 /** 移除 JSON 中的 // 与 行内注释和尾逗号（Sublime 设置文件惯例） */
@@ -91,10 +92,14 @@ export function stripJsonComments(src: string): string {
     } else if (c === '/' && next === '*') {
       inBlockComment = true
       i++
+    } else if (c === ',') {
+      // 尾逗号：逗号后(仅空白)紧跟 } 或 ] 时跳过——只在字符串外处理，不破坏字符串内容
+      let j = i + 1
+      while (j < src.length && /\s/.test(src[j])) j++
+      if (src[j] !== '}' && src[j] !== ']') out += c
     } else {
       out += c
     }
   }
-  // 去尾逗号
-  return out.replace(/,\s*([}\]])/g, '$1')
+  return out
 }

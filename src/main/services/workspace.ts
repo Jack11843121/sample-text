@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 import type { WorkspaceState } from '@shared/types'
 
@@ -24,5 +25,5 @@ export async function readWorkspace(): Promise<WorkspaceState> {
 export async function writeWorkspace(ws: WorkspaceState): Promise<void> {
   const p = workspacePath()
   await fs.mkdir(dirname(p), { recursive: true })
-  await fs.writeFile(p, JSON.stringify(ws, null, 2) + '\n', 'utf8')
+  await writeFileAtomic(p, JSON.stringify(ws, null, 2) + '\n')
 }

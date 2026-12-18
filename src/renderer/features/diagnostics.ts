@@ -1,8 +1,27 @@
 import type * as monaco from 'monaco-editor'
 import { loadMonaco, onMonacoReady } from '../editor/monacoLoader'
 
-/** 对 JSON 文件做语法检查，输出红波浪线标记 */
-export async function lintJson(model: monaco.editor.ITextModel): Promise<void> {
+const lintTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+/** 对 JSON 文件做语法检查（防抖 300ms + 大小上限，避免大 JSON 每击键全量 parse 卡顿） */
+export function lintJson(model: monaco.editor.ITextModel): void {
+  const key = model.uri.toString()
+  const t = lintTimers.get(key)
+  if (t) clearTimeout(t)
+  if (model.getValueLength() > 512 * 1024) {
+    void loadMonaco().then((m) => m.editor.setModelMarkers(model, 'json-lint', []))
+    return
+  }
+  lintTimers.set(
+    key,
+    setTimeout(() => {
+      lintTimers.delete(key)
+      void doLint(model)
+    }, 300)
+  )
+}
+
+async function doLint(model: monaco.editor.ITextModel): Promise<void> {
   const monaco = await loadMonaco()
   const markers: monaco.editor.IMarkerData[] = []
   if (model.getLanguageId() === 'json') {

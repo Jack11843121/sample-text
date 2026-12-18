@@ -15,6 +15,8 @@ onMonacoReady(() => {
 const models = new Map<string, monaco.editor.ITextModel>()
 const editors = new Map<string, monaco.editor.IStandaloneCodeEditor>()
 let focusedEditor: monaco.editor.IStandaloneCodeEditor | null = null
+// 外部同步/重载期间抑制 content listener，避免被误标 dirty
+const suppressedModels = new Set<string>()
 
 const statusListeners = new Set<() => void>()
 export function onEditorStatus(listener: () => void): () => void {
@@ -51,6 +53,7 @@ export async function ensureModel(path: string): Promise<monaco.editor.ITextMode
     model = monaco.editor.createModel(doc?.value ?? '', languageForPath(path), uri)
     model.updateOptions({ tabSize: tabSizeOf(), insertSpaces: useSpaces() })
     model.onDidChangeContent(() => {
+      if (suppressedModels.has(path)) return
       const value = model!.getValue()
       store.setValue(path, value)
       recordEditPoint()
@@ -270,7 +273,12 @@ export async function syncModelContent(path: string, value: string, language?: s
   if (!model) return
   if (model.getValue() !== value) {
     // 暂时挂起 content listener，避免外部同步误标 dirty
-    model.setValue(value)
+    suppressedModels.add(path)
+    try {
+      model.setValue(value)
+    } finally {
+      suppressedModels.delete(path)
+    }
   }
   if (language) {
     const monaco = await loadMonaco()

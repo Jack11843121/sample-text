@@ -1,4 +1,5 @@
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname, basename, isAbsolute, resolve } from 'path'
 import type { ProjectData, BuildSystem } from '@shared/types'
 
@@ -57,7 +58,7 @@ export async function writeProject(filePath: string, data: ProjectData): Promise
     settings: data.settings ?? {},
     build_systems: data.build_systems ?? []
   }
-  await fs.writeFile(filePath, JSON.stringify(obj, null, 4) + '\n', 'utf8')
+  await writeFileAtomic(filePath, JSON.stringify(obj, null, 4) + '\n')
 }
 
 export function defaultProjectName(folders: { path: string }[]): string {

@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
+import { writeFileAtomic } from './atomicWrite'
 import { join, dirname } from 'path'
 import { startAgent } from './agent'
 
@@ -30,7 +31,7 @@ async function persist(): Promise<void> {
   try {
     const p = delegPath()
     await fs.mkdir(dirname(p), { recursive: true })
-    await fs.writeFile(p, JSON.stringify(items), 'utf8')
+    await writeFileAtomic(p, JSON.stringify(items))
   } catch {
     /* 忽略持久化失败 */
   }

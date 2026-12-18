@@ -82,7 +82,8 @@ function handleKeydown(e: KeyboardEvent): void {
   const target = e.target as HTMLElement | null
   if (target) {
     const tag = target.tagName
-    if (tag === 'INPUT' || tag === 'SELECT') return
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+    if (target.isContentEditable) return
   }
 
   const chord = keyChordOfKeyboardEvent(e, platform)

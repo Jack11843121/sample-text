@@ -201,7 +201,7 @@ export function CommandPalette() {
             } else if (e.key === 'ArrowUp') {
               e.preventDefault()
               setActiveIndex((i) => Math.max(i - 1, 0))
-            } else if (e.key === 'Enter') {
+            } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault()
               commit(activeIndex)
             } else if (e.key === 'Escape') {

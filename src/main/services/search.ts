@@ -21,12 +21,20 @@ export async function findInFiles(folders: string[], opts: SearchOptions): Promi
     const files = await listFiles(folder)
     for (const file of files) {
       if (opts.include && !file.endsWith(opts.include)) continue
+      // 跳过超大文件与二进制文件，避免把图片/压缩包/大日志读进内存卡顿
+      try {
+        const st = await fs.stat(file)
+        if (st.size > 2 * 1024 * 1024) continue
+      } catch {
+        continue
+      }
       let content: string
       try {
         content = await fs.readFile(file, 'utf8')
       } catch {
         continue
       }
+      if (content.includes('\u0000')) continue // 二进制文件（含空字节）
       const lines = content.split(/\r?\n/)
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i]

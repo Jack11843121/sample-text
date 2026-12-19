@@ -289,7 +289,7 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
       })()`
     )
     // AI 助手默认关闭：先点侧栏 🤖 打开面板，再验证
-    await win.webContents.executeJavaScript(`document.querySelector('.sidebar-ai')?.click()`)
+    await win.webContents.executeJavaScript(`document.querySelector('[data-entry="agent"]')?.click()`)
     await new Promise((r) => setTimeout(r, 300))
     await ck('aiChatPanel', `'open='+!!document.querySelector('.ai-chat')`)
     // AI 面板端到端：真实输入框打字 → 点发送 → agent 调工具 → 面板渲染工具卡片

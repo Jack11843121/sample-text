@@ -45,10 +45,10 @@ export function StatusBar() {
       {state.ui.macroRecording ? <div className="status-item status-macro">{t('rec')}</div> : null}
       {state.ui.statusMessage ? <div className="status-item status-msg">{state.ui.statusMessage}</div> : null}
       <div className="status-spacer" />
-      <div className="status-item status-click" onClick={() => store.setTerminalOpen(!state.ui.terminalOpen)} title="打开/关闭工作台（终端 / SFTP）——与 AI 互斥">
+      <div className="status-item status-click" data-entry="terminal" onClick={() => store.setTerminalOpen(!state.ui.terminalOpen)} title="打开/关闭工作台（终端 / SFTP）——与 AI 互斥">
         💻 {t('terminal')}
       </div>
-      <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="智能体——与终端互斥">
+      <div className="status-item status-click" data-entry="agent" onClick={() => store.toggleAiChat()} title="智能体——与终端互斥">
         🤖 {t('agent')}
       </div>
       <div className="status-item">{lang}</div>

@@ -47,7 +47,7 @@ export function StatusBar() {
         💻 终端
       </div>
       <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="智能体——与终端互斥">
-        智能体
+        🤖 智能体
       </div>
       <div className="status-item">{lang}</div>
       <div className="status-item">{currentIndentLabel()}</div>

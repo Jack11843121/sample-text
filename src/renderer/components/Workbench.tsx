@@ -117,7 +117,7 @@ export function Workbench() {
             ))}
             <button className="wb-session-add" onClick={addLocal} title="新建本地终端">＋</button>
             <button className="wb-session-add" onClick={() => setShowSshForm(!showSshForm)} title="SSH 连接">🔌</button>
-            <button className="wb-session-add" title="把终端选中内容发给智能体" onClick={() => askAgent(activeTermRef.current?.getSelection() ?? null)}>问智能体</button>
+            <button className="wb-session-add" title="把终端选中内容发给智能体" onClick={() => askAgent(activeTermRef.current?.getSelection() ?? null)}>🤖 问智能体</button>
           </div>
           {showSshForm ? (
             <div className="wb-ssh-form">

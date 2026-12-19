@@ -40,7 +40,7 @@ export function TerminalPanel() {
         <input
           ref={inputRef}
           className="terminal-input"
-          placeholder="输入命令，Enter 执行（工作目录：" + (cwd.split(/[/\\]/).pop() || cwd) + '）'
+          placeholder={'输入命令，Enter 执行（工作目录：' + (cwd.split(/[/\\]/).pop() || cwd) + '）'}
           value={cmd}
           autoFocus
           onChange={(e) => setCmd(e.target.value)}

@@ -46,6 +46,9 @@ reg({ command: 'toggle_theme', title: '切换深色/浅色主题', category: 'Vi
 reg({ command: 'show_keymap', title: '快捷键帮助', category: 'Help' }, () => {
   store.setKeymapOpen(true)
 })
+reg({ command: 'show_bookmarks', title: '查看书签', category: 'View' }, () => {
+  store.setBookmarkOpen(true)
+})
 reg({ command: 'show_git_diff', title: '查看 Git 改动', category: 'Git' }, async () => {
   const path = getFocusedPath()
   if (!path || path.startsWith('untitled://')) {

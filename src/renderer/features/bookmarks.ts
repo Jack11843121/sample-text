@@ -9,6 +9,25 @@ import { getFocusedEditor, getFocusedModel, getFocusedPath, editorsForPath } fro
 const bookmarks = new Map<string, Set<number>>()
 const collections = new Map<monaco.editor.IStandaloneCodeEditor, monaco.editor.IEditorDecorationsCollection>()
 
+// 面板订阅：书签变化时通知（用于书签列表面板）
+const listeners = new Set<() => void>()
+function notify(): void {
+  for (const l of listeners) l()
+}
+export function subscribeBookmarks(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
+/** 全部书签（按 文件路径 + 行号 排序） */
+export function getAllBookmarks(): { path: string; line: number }[] {
+  const out: { path: string; line: number }[] = []
+  for (const [path, marks] of bookmarks) {
+    for (const line of [...marks].sort((a, b) => a - b)) out.push({ path, line })
+  }
+  return out
+}
+
 function marksFor(path: string): Set<number> {
   let s = bookmarks.get(path)
   if (!s) {
@@ -52,6 +71,7 @@ export function toggleBookmark(): void {
   if (marks.has(pos.line)) marks.delete(pos.line)
   else marks.add(pos.line)
   render(path)
+  notify()
 }
 
 export function nextBookmark(): void {
@@ -100,6 +120,7 @@ export function clearBookmarks(): void {
   if (!path) return
   bookmarks.delete(path)
   render(path)
+  notify()
 }
 
 /** 外部打开新文件时补刷该文件的书签标记 */

@@ -512,6 +512,11 @@
 .keymap-row { display: flex; gap: 14px; padding: 3px 0; font-size: 13px; align-items: baseline; }
 .keymap-keys { flex: none; min-width: 130px; font-family: 'SFMono-Regular', Consolas, monospace; color: var(--fg); background: var(--bg-softer); padding: 2px 8px; border-radius: 5px; }
 .keymap-title { color: var(--fg-dim); }
+.bookmark-item { display: flex; gap: 10px; padding: 4px 8px; cursor: pointer; font-size: 13px; align-items: baseline; border-radius: 6px; }
+.bookmark-item:hover { background: var(--bg-softer); }
+.bookmark-line { flex: none; min-width: 28px; text-align: right; color: var(--accent); font-family: 'SFMono-Regular', Consolas, monospace; }
+.bookmark-file { flex: none; font-weight: 600; color: var(--fg); }
+.bookmark-path { color: var(--fg-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fh-file {
   color: var(--accent);
   flex: none;

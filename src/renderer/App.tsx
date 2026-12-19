@@ -9,6 +9,7 @@ import { BuildPanel } from './components/BuildPanel'
 import { FindInFiles } from './components/FindInFiles'
 import { GitDiffPanel } from './components/GitDiffPanel'
 import { KeymapPanel } from './components/KeymapPanel'
+import { BookmarkPanel } from './components/BookmarkPanel'
 import { AiInlineModal } from './components/AiInlineModal'
 import { AiChatPanel } from './components/AiChatPanel'
 import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
@@ -229,6 +230,7 @@ export default function App() {
       <FindInFiles />
       <GitDiffPanel />
       <KeymapPanel />
+      <BookmarkPanel />
       <StatusBar />
       <CommandPalette />
       <AiInlineModal />

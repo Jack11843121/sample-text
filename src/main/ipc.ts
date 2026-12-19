@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell, clipboard, Menu } from 'electron'
+import os from 'os'
 import {
   readFile,
   writeFile,
@@ -18,7 +19,7 @@ import { readUserSettings, writeUserSettings, getUserSettingsPath, getUserKeymap
 import { readProject, openFolderAsProject } from './services/project'
 import { runBuild, cancelActiveBuild } from './services/build'
 import { gitStatus, gitDiffLines, gitDiffText } from './services/git'
-import { runTerminalCommand, spawnPty, writePty, resizePty, killPty } from './services/terminal'
+import { runTerminalCommand, spawnPtySession, writePtySession, resizePtySession, killPtySession, localShellCommand } from './services/terminal'
 import { findInFiles, replaceInFiles } from './services/search'
 import { getPackageRoots, scanResources, listPackages, fetchChannel, installPackage, removePackage } from './services/packages'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
@@ -133,12 +134,25 @@ export function registerIpc(window: BrowserWindow): void {
   handle('git.diffLines', (folder: string, file: string) => gitDiffLines(folder, file))
   handle('git.diffText', (folder: string, file: string) => gitDiffText(folder, file))
   handle('terminal.exec', (cmd: string, cwd: string) => runTerminalCommand(cmd, cwd))
-  handle('terminal.spawn', (cwd: string, cols: number, rows: number) => {
-    spawnPty(cwd ?? '', cols ?? 120, rows ?? 30, (data) => send(IPC.TERMINAL_DATA, data), () => {})
+  handle('terminal.spawn', (p: { sessionId: string; command?: string; args?: string[]; cwd?: string; cols?: number; rows?: number }) => {
+    const s = p ?? {} as { sessionId?: string; command?: string; args?: string[]; cwd?: string; cols?: number; rows?: number }
+    spawnPtySession(
+      String(s.sessionId ?? ''),
+      {
+        command: s.command || localShellCommand(),
+        args: s.args || [],
+        cwd: s.cwd || '',
+        cols: Number(s.cols) || 120,
+        rows: Number(s.rows) || 30
+      },
+      (data) => send(IPC.TERMINAL_DATA, s.sessionId, data),
+      () => {}
+    )
   })
-  handle('terminal.input', (data: string) => { writePty(String(data ?? '')) })
-  handle('terminal.resize', (cols: number, rows: number) => { resizePty(Number(cols) || 0, Number(rows) || 0) })
-  handle('terminal.kill', () => { killPty() })
+  handle('terminal.input', (sessionId: string, data: string) => { writePtySession(String(sessionId ?? ''), String(data ?? '')) })
+  handle('terminal.resize', (sessionId: string, cols: number, rows: number) => { resizePtySession(String(sessionId ?? ''), Number(cols) || 0, Number(rows) || 0) })
+  handle('terminal.kill', (sessionId: string) => { killPtySession(String(sessionId ?? '')) })
+  handle('app.homedir', () => os.homedir())
 
   // ---- 全局搜索 ----
   handle('search.findInFiles', (folders: string[], opts: SearchOptions) => findInFiles(folders, opts))

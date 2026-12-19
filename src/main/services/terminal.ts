@@ -3,61 +3,77 @@ import { spawn } from 'child_process'
 import * as pty from '@homebridge/node-pty-prebuilt-multiarch'
 
 // ---------------------------------------------------------------------------
-// 真·交互式终端（node-pty 伪终端）
+// 多会话交互式终端（node-pty 伪终端）。每个会话一个 sessionId。
+// 支持本地 shell 与 SSH 等自定义命令。
 // ---------------------------------------------------------------------------
 
-let term: pty.IPty | null = null
+export interface PtySpawnOptions {
+  command: string
+  args: string[]
+  cwd: string
+  cols: number
+  rows: number
+}
 
-function shellCommand(): string {
+const sessions = new Map<string, pty.IPty>()
+
+function baseEnv(): NodeJS.ProcessEnv {
+  return { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: process.env.LANG || 'en_US.UTF-8' }
+}
+
+export function localShellCommand(): string {
   if (process.platform === 'win32') return process.env.COMSPEC || 'cmd.exe'
   return process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash')
 }
 
-/** 启动一个交互式 shell 会话；onData 回调接收 pty 输出，onExit 回调在退出后触发 */
-export function spawnPty(
-  cwd: string,
-  cols: number,
-  rows: number,
+/** 启动一个会话；onData 接收 pty 输出，onExit 进程退出后触发 */
+export function spawnPtySession(
+  sessionId: string,
+  opts: PtySpawnOptions,
   onData: (data: string) => void,
   onExit: () => void
 ): void {
-  killPty()
-  const shell = shellCommand()
-  const env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: process.env.LANG || 'en_US.UTF-8' }
+  // 同 id 已有会话则先关闭
+  const prev = sessions.get(sessionId)
+  if (prev) {
+    try { prev.kill() } catch { /* 忽略 */ }
+    sessions.delete(sessionId)
+  }
   try {
-    term = pty.spawn(shell, [], {
+    const p = pty.spawn(opts.command, opts.args || [], {
       name: 'xterm-256color',
-      cols: cols > 0 ? cols : 120,
-      rows: rows > 0 ? rows : 30,
-      cwd: cwd || os.homedir(),
-      env
+      cols: opts.cols > 0 ? opts.cols : 120,
+      rows: opts.rows > 0 ? opts.rows : 30,
+      cwd: opts.cwd || os.homedir(),
+      env: baseEnv()
+    })
+    sessions.set(sessionId, p)
+    p.onData(onData)
+    p.onExit(() => {
+      sessions.delete(sessionId)
+      onData('\r\n[进程已退出]\r\n')
+      onExit()
     })
   } catch (e) {
-    onData('\r\n[无法启动 shell：' + String(e) + ']\r\n')
-    return
-  }
-  term.onData(onData)
-  term.onExit(() => {
-    const t = term
-    term = null
-    if (t) onData('\r\n[进程已退出]\r\n')
+    onData('\r\n[无法启动：' + String(e) + ']\r\n')
     onExit()
-  })
-}
-
-export function writePty(data: string): void {
-  term?.write(data)
-}
-
-export function resizePty(cols: number, rows: number): void {
-  if (term && cols > 0 && rows > 0) {
-    try { term.resize(cols, rows) } catch { /* 忽略 resize 失败 */ }
   }
 }
 
-export function killPty(): void {
-  const t = term
-  term = null
+export function writePtySession(sessionId: string, data: string): void {
+  sessions.get(sessionId)?.write(data)
+}
+
+export function resizePtySession(sessionId: string, cols: number, rows: number): void {
+  const t = sessions.get(sessionId)
+  if (t && cols > 0 && rows > 0) {
+    try { t.resize(cols, rows) } catch { /* 忽略 */ }
+  }
+}
+
+export function killPtySession(sessionId: string): void {
+  const t = sessions.get(sessionId)
+  sessions.delete(sessionId)
   if (t) {
     try { t.kill() } catch { /* 忽略 */ }
   }
@@ -101,3 +117,11 @@ export function runTerminalCommand(cmd: string, cwd: string, timeoutMs = 60_000)
     child.on('close', () => clearTimeout(timer))
   })
 }
+
+// 兼容旧单会话导出（命令执行面板/自检之前用过）
+export function spawnPty(cwd: string, cols: number, rows: number, onData: (d: string) => void, onExit: () => void): void {
+  spawnPtySession('single', { command: localShellCommand(), args: [], cwd, cols, rows }, onData, onExit)
+}
+export function writePty(data: string): void { writePtySession('single', data) }
+export function resizePty(cols: number, rows: number): void { resizePtySession('single', cols, rows) }
+export function killPty(): void { killPtySession('single') }

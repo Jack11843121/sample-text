@@ -10,7 +10,7 @@ import { FindInFiles } from './components/FindInFiles'
 import { GitDiffPanel } from './components/GitDiffPanel'
 import { KeymapPanel } from './components/KeymapPanel'
 import { BookmarkPanel } from './components/BookmarkPanel'
-import { TerminalPanel } from './components/TerminalPanel'
+import { Workbench } from './components/Workbench'
 import { AiInlineModal } from './components/AiInlineModal'
 import { AiChatPanel } from './components/AiChatPanel'
 import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
@@ -232,7 +232,7 @@ export default function App() {
       <GitDiffPanel />
       <KeymapPanel />
       <BookmarkPanel />
-      <TerminalPanel />
+      <Workbench />
       <StatusBar />
       <CommandPalette />
       <AiInlineModal />

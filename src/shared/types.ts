@@ -337,10 +337,11 @@ export interface SampleTextApi {
   gitDiffLines(folderPath: string, file: string): Promise<LineDiff>
   gitDiffText(folderPath: string, file: string): Promise<string>
   runTerminal(cmd: string, cwd: string): Promise<{ code: number | null; output: string }>
-  terminalSpawn(cwd: string, cols: number, rows: number): Promise<void>
-  terminalInput(data: string): Promise<void>
-  terminalResize(cols: number, rows: number): Promise<void>
-  terminalKill(): Promise<void>
+  terminalSpawn(opts: { sessionId: string; command?: string; args?: string[]; cwd?: string; cols?: number; rows?: number }): Promise<void>
+  terminalInput(sessionId: string, data: string): Promise<void>
+  terminalResize(sessionId: string, cols: number, rows: number): Promise<void>
+  terminalKill(sessionId: string): Promise<void>
+  homedir(): Promise<string>
 
   // 全局搜索
   searchInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]>

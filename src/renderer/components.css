@@ -524,6 +524,25 @@
 .terminal-host { flex: 1; min-height: 200px; padding: 6px 10px; overflow: hidden; }
 .terminal-host .xterm { height: 100%; }
 .terminal-panel { height: 320px; }
+.workbench { height: 340px; }
+.wb-tabs { display: flex; gap: 2px; align-items: center; }
+.wb-tab { padding: 4px 12px; border: none; background: transparent; color: var(--fg-dim); cursor: pointer; font-size: 13px; border-radius: 5px 5px 0 0; }
+.wb-tab.active { color: var(--fg); background: var(--bg-softer); }
+.wb-session-tabs { display: flex; gap: 4px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.wb-session { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; font-size: 12px; border-radius: 5px; cursor: pointer; color: var(--fg-dim); white-space: nowrap; background: transparent; }
+.wb-session.active { color: var(--fg); background: var(--accent-soft); }
+.wb-session-close { border: none; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; opacity: 0.7; }
+.wb-session-add { border: 1px solid var(--border); background: transparent; color: var(--fg); cursor: pointer; border-radius: 5px; padding: 1px 7px; font-size: 12px; }
+.wb-body { flex: 1; min-height: 0; }
+.xterm-host { padding: 6px 10px; height: 100%; }
+.xterm-host .xterm { height: 100%; }
+.wb-ssh-form { padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.wb-ssh-form-inner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wb-ssh-form-inner input { background: var(--bg-softer); border: 1px solid var(--border); border-radius: 5px; color: var(--fg); padding: 4px 8px; font-size: 12px; width: 130px; }
+.wb-ssh-saved { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-top: 4px; }
+.wb-ssh-saved-item { border: 1px solid var(--border); background: transparent; color: var(--fg); border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+.notes-body { padding: 8px; overflow-y: auto; }
+.notes-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .fh-file {
   color: var(--accent);
   flex: none;

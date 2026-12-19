@@ -119,5 +119,8 @@ export const DEFAULT_KEYBINDINGS: KeyBindingRule[] = [
   { keys: ['primary+alt+l'], command: 'show_ai_chat' },
   { keys: ['ctrl+-'], command: 'nav_back' },
   { keys: ['ctrl+shift+-'], command: 'nav_forward' },
-  { keys: ['primary+shift+v'], command: 'markdown_toggle_preview' }
+  { keys: ['primary+shift+v'], command: 'markdown_toggle_preview' },
+
+  // Emmet
+  { keys: ['primary+shift+e'], command: 'expand_emmet' }
 ]

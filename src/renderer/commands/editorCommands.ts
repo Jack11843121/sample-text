@@ -4,6 +4,7 @@ import { registerCommand, registerCommandMeta } from './registry'
 import { getFocusedEditor, getFocusedModel, nextEditPoint, prevEditPoint, navigateBack, navigateForward } from '../editor/session'
 import { store } from '../store'
 import { nextBookmark, prevBookmark, toggleBookmark, selectAllBookmarks, clearBookmarks } from '../features/bookmarks'
+import { expandAbbreviation } from '../features/emmet'
 
 function focused(): { editor: monaco.editor.IStandaloneCodeEditor; model: monaco.editor.ITextModel } | null {
   const editor = getFocusedEditor()
@@ -212,3 +213,22 @@ async function sortLinesUnique(): Promise<void> {
   const range = new monaco.Range(start, 1, end, ctx.model.getLineMaxColumn(end))
   ctx.editor.executeEdits('sort-lines-unique', [{ range, text: lines.join(ctx.model.getEOL()) }])
 }
+
+// Emmet：展开光标前的缩写（如 ul>li*3 → 嵌套列表）
+reg('expand_emmet', async () => {
+  const ctx = focused()
+  if (!ctx) return
+  const pos = ctx.editor.getPosition()
+  if (!pos) return
+  const line = ctx.model.getLineContent(pos.lineNumber)
+  const before = line.slice(0, pos.column - 1)
+  const m = /[a-zA-Z0-9.#[\]{}>:+*_-]+$/.exec(before)
+  if (!m) return
+  const abbr = m[0]
+  const expanded = expandAbbreviation(abbr)
+  if (expanded === abbr || !expanded) return
+  const startCol = pos.column - abbr.length
+  const monaco = await loadMonaco()
+  const range = new monaco.Range(pos.lineNumber, startCol, pos.lineNumber, pos.column)
+  ctx.editor.executeEdits('expand-emmet', [{ range, text: expanded }])
+}, 'Emmet 展开缩写', 'Edit')

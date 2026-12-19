@@ -3,9 +3,10 @@ export interface PromptState {
   open: boolean
   title: string
   value: string
+  masked: boolean
 }
 
-let state: PromptState = { open: false, title: '', value: '' }
+let state: PromptState = { open: false, title: '', value: '', masked: false }
 let resolver: ((v: string | null) => void) | null = null
 const listeners = new Set<() => void>()
 
@@ -27,7 +28,16 @@ export function getPromptState(): PromptState {
 export function promptText(title: string, initial = ''): Promise<string | null> {
   return new Promise((resolve) => {
     resolver = resolve
-    state = { open: true, title, value: initial }
+    state = { open: true, title, value: initial, masked: false }
+    notify()
+  })
+}
+
+/** 密码输入框（输入内容遮罩显示） */
+export function promptPassword(title: string, initial = ''): Promise<string | null> {
+  return new Promise((resolve) => {
+    resolver = resolve
+    state = { open: true, title, value: initial, masked: true }
     notify()
   })
 }
@@ -41,7 +51,7 @@ export function submitPrompt(): void {
   const v = state.value
   const r = resolver
   resolver = null
-  state = { open: false, title: '', value: '' }
+  state = { open: false, title: '', value: '', masked: false }
   notify()
   r?.(v)
 }
@@ -49,7 +59,7 @@ export function submitPrompt(): void {
 export function cancelPrompt(): void {
   const r = resolver
   resolver = null
-  state = { open: false, title: '', value: '' }
+  state = { open: false, title: '', value: '', masked: false }
   notify()
   r?.(null)
 }

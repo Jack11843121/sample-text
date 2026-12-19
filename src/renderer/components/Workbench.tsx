@@ -86,8 +86,6 @@ export function Workbench() {
     })
   }
 
-  const active = sessions.find((s) => s.id === activeId) ?? null
-
   return (
     <div className="panel workbench">
       <div className="panel-header">
@@ -117,7 +115,15 @@ export function Workbench() {
           </div>
         ) : null}
         <div className="wb-body">
-          {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>{t('empty_prompt')}</div>}
+          {sessions.length === 0 ? (
+            <div className="find-count" style={{ padding: 20 }}>{t('empty_prompt')}</div>
+          ) : (
+            sessions.map((s) => (
+              <div key={s.id} style={{ display: s.id === activeId ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                <XtermTerminal sessionId={s.id} command={s.command} args={s.args} cwd={s.cwd} />
+              </div>
+            ))
+          )}
         </div>
       </div>
       {/* SFTP 区：始终挂载，切到终端时仅隐藏(保留连接与浏览状态) */}

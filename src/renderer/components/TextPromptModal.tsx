@@ -27,6 +27,7 @@ export function TextPromptModal() {
         <input
           ref={ref}
           autoFocus
+          type={s.masked ? 'password' : 'text'}
           className="ai-input"
           style={{ width: '100%', boxSizing: 'border-box' }}
           value={s.value}

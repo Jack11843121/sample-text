@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { store } from '../store'
-import { promptText } from '../features/prompt'
+import { promptPassword } from '../features/prompt'
 import { t, useLang } from '../i18n'
 import type { RemoteEntry, SftpConnectOpts } from '@shared/types'
 
@@ -46,7 +46,7 @@ export default function SftpPanel() {
 
   async function connect(h: SshHost): Promise<void> {
     const cid = h.user + '@' + h.host + ':' + h.port
-    const password = await promptText('连接 ' + h.name + ' — 密码（用密钥可留空）：', '')
+    const password = await promptPassword('连接 ' + h.name + ' — 密码（用密钥可留空）：', '')
     if (password === null) return
     const opts: SftpConnectOpts = { host: h.host, port: h.port, username: h.user, password: password || undefined, keyPath: h.keyPath || undefined }
     setBusy(true)

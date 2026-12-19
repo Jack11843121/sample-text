@@ -6,6 +6,7 @@ import { sendAgentChat } from '../features/ai'
 import type { TreeNode } from '@shared/types'
 import type { Terminal } from '@xterm/xterm'
 import XtermTerminal from './XtermTerminal'
+import SftpPanel from './SftpPanel'
 
 const api = window.sampleText
 
@@ -23,6 +24,7 @@ interface SshHost {
   host: string
   user: string
   port: number
+  keyPath?: string
 }
 
 function loadSshHosts(): SshHost[] {
@@ -44,7 +46,7 @@ export function Workbench() {
   const open = state.ui.terminalOpen
   const cwd = state.folderPaths[0] ?? ''
 
-  const [mainTab, setMainTab] = useState<'terminal' | 'notes'>('terminal')
+  const [mainTab, setMainTab] = useState<'terminal' | 'sftp' | 'notes'>('terminal')
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [sshHosts, setSshHosts] = useState<SshHost[]>(loadSshHosts)
@@ -125,6 +127,7 @@ export function Workbench() {
       <div className="panel-header">
         <div className="wb-tabs">
           <button className={'wb-tab' + (mainTab === 'terminal' ? ' active' : '')} onClick={() => setMainTab('terminal')}>💻 终端</button>
+          <button className={'wb-tab' + (mainTab === 'sftp' ? ' active' : '')} onClick={() => setMainTab('sftp')}>📁 文件(SFTP)</button>
           <button className={'wb-tab' + (mainTab === 'notes' ? ' active' : '')} onClick={() => setMainTab('notes')}>📝 笔记</button>
         </div>
         <span className="panel-close no-drag" onClick={() => store.setTerminalOpen(false)}>×</span>
@@ -153,6 +156,8 @@ export function Workbench() {
             {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} onRegister={(t) => { activeTermRef.current = t }} /> : <div className="find-count" style={{ padding: 20 }}>点击「＋」新建本地终端，或「🔌」连接 SSH</div>}
           </div>
         </>
+      ) : mainTab === 'sftp' ? (
+        <SftpPanel />
       ) : (
         <div className="wb-body notes-body">
           <div className="notes-toolbar">
@@ -179,12 +184,14 @@ function SshForm({ hosts, onConnect, onToggle }: { hosts: SshHost[]; onConnect: 
   const [host, setHost] = useState('')
   const [user, setUser] = useState('')
   const [port, setPort] = useState('22')
+  const [keyPath, setKeyPath] = useState('')
   return (
     <div className="wb-ssh-form-inner">
       <input placeholder="主机 host（如 140.143.248.224）" value={host} onChange={(e) => setHost(e.target.value)} />
       <input placeholder="用户名 user（如 root）" value={user} onChange={(e) => setUser(e.target.value)} />
       <input placeholder="端口 22" value={port} onChange={(e) => setPort(e.target.value)} />
-      <button className="find-replace-all" disabled={!host.trim()} onClick={() => onConnect({ name: (user ? user + '@' : '') + host, host: host.trim(), user: user.trim(), port: parseInt(port, 10) || 22 })}>连接</button>
+      <input placeholder="私钥路径(可选)" value={keyPath} onChange={(e) => setKeyPath(e.target.value)} />
+      <button className="find-replace-all" disabled={!host.trim()} onClick={() => onConnect({ name: (user ? user + '@' : '') + host, host: host.trim(), user: user.trim(), port: parseInt(port, 10) || 22, keyPath: keyPath.trim() || undefined })}>连接</button>
       {hosts.length > 0 ? (
         <div className="wb-ssh-saved">
           {hosts.slice(0, 6).map((h) => (

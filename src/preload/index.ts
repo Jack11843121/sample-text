@@ -28,7 +28,9 @@ import type {
   SettingsDict,
   StatInfo,
   TreeNode,
-  WorkspaceState
+  WorkspaceState,
+  SftpConnectOpts,
+  RemoteEntry
 } from '@shared/types'
 
 function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -72,6 +74,12 @@ const api: SampleTextApi = {
   terminalResize: (sessionId: string, cols: number, rows: number) => invoke<void>('terminal.resize', sessionId, cols, rows),
   terminalKill: (sessionId: string) => invoke<void>('terminal.kill', sessionId),
   homedir: () => invoke<string>('app.homedir'),
+  sftpConnect: (connId: string, opts: SftpConnectOpts) => invoke<void>('sftp.connect', connId, opts),
+  sftpList: (connId: string, path: string) => invoke<RemoteEntry[]>('sftp.list', connId, path),
+  sftpMkdir: (connId: string, path: string) => invoke<void>('sftp.mkdir', connId, path),
+  sftpUpload: (connId: string, local: string, remote: string) => invoke<void>('sftp.upload', connId, local, remote),
+  sftpDownload: (connId: string, remote: string, local: string) => invoke<void>('sftp.download', connId, remote, local),
+  sftpDisconnect: (connId: string) => invoke<void>('sftp.disconnect', connId),
   searchInFiles: (folders: string[], opts: SearchOptions) => invoke<SearchHit[]>('search.findInFiles', folders, opts),
   replaceInFiles: (folders: string[], opts: SearchOptions, replacement: string) => invoke<{ files: number; count: number }>('search.replaceInFiles', folders, opts, replacement),
 

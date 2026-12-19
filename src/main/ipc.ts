@@ -20,6 +20,7 @@ import { readProject, openFolderAsProject } from './services/project'
 import { runBuild, cancelActiveBuild } from './services/build'
 import { gitStatus, gitDiffLines, gitDiffText } from './services/git'
 import { runTerminalCommand, spawnPtySession, writePtySession, resizePtySession, killPtySession, localShellCommand } from './services/terminal'
+import { connectSftp, sftpList, sftpMkdir, sftpUpload, sftpDownload, sftpDisconnect, type SftpConnectOpts } from './services/sftp'
 import { findInFiles, replaceInFiles } from './services/search'
 import { getPackageRoots, scanResources, listPackages, fetchChannel, installPackage, removePackage } from './services/packages'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
@@ -153,6 +154,13 @@ export function registerIpc(window: BrowserWindow): void {
   handle('terminal.resize', (sessionId: string, cols: number, rows: number) => { resizePtySession(String(sessionId ?? ''), Number(cols) || 0, Number(rows) || 0) })
   handle('terminal.kill', (sessionId: string) => { killPtySession(String(sessionId ?? '')) })
   handle('app.homedir', () => os.homedir())
+  // ---- SFTP 文件传输 ----
+  handle('sftp.connect', (connId: string, opts: SftpConnectOpts) => connectSftp(connId, opts))
+  handle('sftp.list', (connId: string, path: string) => sftpList(connId, path))
+  handle('sftp.mkdir', (connId: string, path: string) => sftpMkdir(connId, path))
+  handle('sftp.upload', (connId: string, local: string, remote: string) => sftpUpload(connId, local, remote))
+  handle('sftp.download', (connId: string, remote: string, local: string) => sftpDownload(connId, remote, local))
+  handle('sftp.disconnect', (connId: string) => { sftpDisconnect(connId) })
 
   // ---- 全局搜索 ----
   handle('search.findInFiles', (folders: string[], opts: SearchOptions) => findInFiles(folders, opts))

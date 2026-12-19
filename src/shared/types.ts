@@ -63,6 +63,24 @@ export interface SaveDialogResult {
   path?: string
 }
 
+/** SFTP 连接配置 */
+export interface SftpConnectOpts {
+  host: string
+  port?: number
+  username: string
+  password?: string
+  privateKey?: string
+  keyPath?: string
+}
+
+/** SFTP 远程目录项 */
+export interface RemoteEntry {
+  name: string
+  isDir: boolean
+  size: number
+  mtime: number
+}
+
 export interface GitState {
   isRepo: boolean
   branch?: string
@@ -342,6 +360,12 @@ export interface SampleTextApi {
   terminalResize(sessionId: string, cols: number, rows: number): Promise<void>
   terminalKill(sessionId: string): Promise<void>
   homedir(): Promise<string>
+  sftpConnect(connId: string, opts: SftpConnectOpts): Promise<void>
+  sftpList(connId: string, path: string): Promise<RemoteEntry[]>
+  sftpMkdir(connId: string, path: string): Promise<void>
+  sftpUpload(connId: string, local: string, remote: string): Promise<void>
+  sftpDownload(connId: string, remote: string, local: string): Promise<void>
+  sftpDisconnect(connId: string): Promise<void>
 
   // 全局搜索
   searchInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]>

@@ -303,6 +303,14 @@
 .status-item {
   white-space: nowrap;
 }
+.status-click {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.status-click:hover {
+  background: var(--bg-softer);
+}
 .status-spacer {
   flex: 1;
 }

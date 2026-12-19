@@ -43,6 +43,12 @@ export function StatusBar() {
       {state.ui.macroRecording ? <div className="status-item status-macro">● REC</div> : null}
       {state.ui.statusMessage ? <div className="status-item status-msg">{state.ui.statusMessage}</div> : null}
       <div className="status-spacer" />
+      <div className="status-item status-click" onClick={() => store.setTerminalOpen(!state.ui.terminalOpen)} title="打开/关闭工作台（终端 / SFTP / 笔记 / AI）">
+        💻 终端
+      </div>
+      <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="AI 助手">
+        🤖
+      </div>
       <div className="status-item">{lang}</div>
       <div className="status-item">{currentIndentLabel()}</div>
       <div className="status-item">{currentEncodingLabel()}</div>

@@ -50,8 +50,11 @@ reg({ command: 'show_keymap', title: '快捷键帮助', category: 'Help' }, () =
 reg({ command: 'show_bookmarks', title: '查看书签', category: 'View' }, () => {
   store.setBookmarkOpen(true)
 })
-reg({ command: 'show_terminal', title: '命令执行面板', category: 'View' }, () => {
+reg({ command: 'show_terminal', title: '工作台：终端/SFTP/笔记', category: 'View' }, () => {
   store.setTerminalOpen(true)
+})
+reg({ command: 'toggle_terminal', title: '切换工作台', category: 'View' }, () => {
+  store.setTerminalOpen(!store.getState().ui.terminalOpen)
 })
 reg({ command: 'goto_definition_project', title: '跳转到定义（跨文件）', category: 'Navigate' }, async () => {
   const editor = getFocusedEditor()

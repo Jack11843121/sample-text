@@ -123,5 +123,6 @@ export const DEFAULT_KEYBINDINGS: KeyBindingRule[] = [
   { keys: ['primary+shift+v'], command: 'markdown_toggle_preview' },
 
   // Emmet
-  { keys: ['primary+shift+e'], command: 'expand_emmet' }
+  { keys: ['primary+shift+e'], command: 'expand_emmet' },
+  { keys: ['primary+j'], command: 'toggle_terminal' }
 ]

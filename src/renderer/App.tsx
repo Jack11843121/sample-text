@@ -60,7 +60,7 @@ function Welcome() {
         <div className="welcome-actions">
           <button className="btn-primary" onClick={() => store.newUntitled()}>＋ 新建文件</button>
           <button className="btn-ghost" onClick={() => runCommand('open_folder_dialog')}>📂 打开文件夹</button>
-          <button className="btn-ghost" onClick={() => store.toggleAiChat()}>🤖 AI 助手</button>
+          <button className="btn-ghost" onClick={() => store.toggleAiChat()}>智能体</button>
         </div>
         {recents.length > 0 ? (
           <div className="welcome-recents">

@@ -46,8 +46,8 @@ export function StatusBar() {
       <div className="status-item status-click" onClick={() => store.setTerminalOpen(!state.ui.terminalOpen)} title="打开/关闭工作台（终端 / SFTP）——与 AI 互斥">
         💻 终端
       </div>
-      <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="AI 助手——与终端互斥">
-        🤖
+      <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="智能体——与终端互斥">
+        智能体
       </div>
       <div className="status-item">{lang}</div>
       <div className="status-item">{currentIndentLabel()}</div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { store, useAppState } from '../store'
 import { mergeSettings } from '@shared/settings'
+import { getLang, setLang, t, useLang } from '../i18n'
 import type { SettingsDict } from '@shared/types'
 
 const api = window.sampleText
@@ -20,6 +21,7 @@ interface FormState {
   autoSave: string
   minimap: boolean
   theme: 'dark' | 'light'
+  language: 'zh' | 'en'
 }
 
 // 国产/常用大模型一键预设（用户仍需填自己的 apiKey）
@@ -51,12 +53,14 @@ function currentForm(): FormState {
     wordWrap: s.word_wrap === true,
     autoSave: typeof s.auto_save === 'string' ? s.auto_save : 'off',
     minimap: (s.minimap_enabled as boolean) !== false,
-    theme: store.getState().themeBase
+    theme: store.getState().themeBase,
+    language: getLang()
   }
 }
 
 export function SettingsPanel() {
   const state = useAppState()
+  useLang()
   const open = state.ui.settingsOpen
   const [form, setForm] = useState<FormState>(currentForm())
 
@@ -93,10 +97,12 @@ export function SettingsPanel() {
       font_size: form.fontSize,
       word_wrap: form.wordWrap,
       auto_save: form.autoSave,
-      minimap_enabled: form.minimap
+      minimap_enabled: form.minimap,
+      lang: form.language
     }
     store.setThemeBase(form.theme)
     store.setActiveColorScheme(form.theme === 'dark' ? 'sample-text-dark' : 'sample-text-light')
+    setLang(form.language)
     try {
       const current = await api.settingsGet()
       const merged = mergeSettings(current, patch)
@@ -198,10 +204,17 @@ export function SettingsPanel() {
               </select>
             </div>
             <div style={row}>
-              <label style={lbl}>主题</label>
+              <label style={lbl}>{t('theme')}</label>
               <select style={inp} value={form.theme} onChange={(e) => set('theme', e.target.value as 'dark' | 'light')}>
-                <option value="dark">深色</option>
-                <option value="light">浅色</option>
+                <option value="dark">{t('theme_dark')}</option>
+                <option value="light">{t('theme_light')}</option>
+              </select>
+            </div>
+            <div style={row}>
+              <label style={lbl}>{t('language')}</label>
+              <select style={inp} value={form.language} onChange={(e) => set('language', e.target.value as 'zh' | 'en')}>
+                <option value="zh">{t('lang_zh')}</option>
+                <option value="en">{t('lang_en')}</option>
               </select>
             </div>
             <div style={row}>

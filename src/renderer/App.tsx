@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t, useLang, setLang } from './i18n'
 import { store, useAppState } from './store'
 import { EditorPane } from './components/EditorPane'
 import { TabBar } from './components/TabBar'
@@ -51,20 +52,21 @@ api.on(IPC.APP_OPEN_FILE, (paths) => {
 function Welcome() {
   // 启动时只出这个轻量欢迎页（不创建 Monaco 编辑器），点按钮/开文件才真正建编辑器 → 启动飞快
   const state = useAppState()
+  useLang()
   const recents = state.ui.recentFiles.filter((p) => !p.startsWith('untitled://')).slice(0, 10)
   return (
     <div className="welcome">
       <div className="welcome-box">
         <div className="welcome-logo">📝 sample-text</div>
-        <div className="welcome-sub">轻量本地编辑器 + AI 个人智能体</div>
+        <div className="welcome-sub">{t('welcome_sub')}</div>
         <div className="welcome-actions">
-          <button className="btn-primary" onClick={() => store.newUntitled()}>＋ 新建文件</button>
-          <button className="btn-ghost" onClick={() => runCommand('open_folder_dialog')}>📂 打开文件夹</button>
-          <button className="btn-ghost" onClick={() => store.toggleAiChat()}>🤖 智能体</button>
+          <button className="btn-primary" onClick={() => store.newUntitled()}>＋ {t('new_file')}</button>
+          <button className="btn-ghost" onClick={() => runCommand('open_folder_dialog')}>📂 {t('open_folder')}</button>
+          <button className="btn-ghost" onClick={() => store.toggleAiChat()}>🤖 {t('agent')}</button>
         </div>
         {recents.length > 0 ? (
           <div className="welcome-recents">
-            <div className="welcome-recents-title">最近打开</div>
+            <div className="welcome-recents-title">{t('recent')}</div>
             {recents.map((p) => (
               <button key={p} className="welcome-recent" onClick={() => void openFile(p)} title={p}>
                 <span className="welcome-recent-name">{p.split(/[/\\]/).pop()}</span>
@@ -88,7 +90,10 @@ export default function App() {
     ;(window as unknown as { __tMount: number }).__tMount = performance.now()
     setKeybindings(DEFAULT_KEYBINDINGS)
     document.documentElement.dataset.platform = window.sampleText.platform
-    void api.settingsGet().then((user) => store.setUserSettings(user))
+    void api.settingsGet().then((user) => {
+      store.setUserSettings(user)
+      setLang(user?.lang === 'en' ? 'en' : 'zh')
+    })
 
     // 默认强制深色（Sublime 深色系），不跟随系统浅色
     store.setThemeBase('dark')

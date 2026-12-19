@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { store } from '../store'
 import { promptText } from '../features/prompt'
+import { t, useLang } from '../i18n'
 import type { RemoteEntry, SftpConnectOpts } from '@shared/types'
 
 const api = window.sampleText
@@ -23,6 +24,7 @@ function loadHosts(): SshHost[] {
 }
 
 export default function SftpPanel() {
+  useLang()
   const hosts = loadHosts()
   const [connId, setConnId] = useState<string | null>(null)
   const [connName, setConnName] = useState('')
@@ -112,14 +114,14 @@ export default function SftpPanel() {
   if (!connId) {
     return (
       <div className="notes-body">
-        <div className="notes-toolbar"><span className="muted" style={{ fontSize: 12 }}>选择要传输文件的主机（先在上方「终端 → 🔌」里保存过主机）</span></div>
+        <div className="notes-toolbar"><span className="muted" style={{ fontSize: 12 }}>{t('sftp_choose_host')}</span></div>
         {hosts.length === 0 ? (
-          <div className="find-count" style={{ padding: 16 }}>暂无保存的主机。请先在「终端 → 🔌」添加并连接一次。</div>
+          <div className="find-count" style={{ padding: 16 }}>{t('sftp_no_host')}</div>
         ) : (
           hosts.map((h) => (
             <div key={h.host + h.user} className="bookmark-item" style={{ cursor: 'pointer' }} onClick={() => void connect(h)}>
               <span className="bookmark-file">📁 {h.name}（{h.user}@{h.host}:{h.port}）</span>
-              <span className="bookmark-path">点击连接 SFTP</span>
+              <span className="bookmark-path">{t('sftp_connect_hint')}</span>
             </div>
           ))
         )}
@@ -130,13 +132,13 @@ export default function SftpPanel() {
   return (
     <div className="wb-body notes-body" style={{ display: 'flex', flexDirection: 'column' }}>
       <div className="notes-toolbar">
-        <button className="find-replace-all" onClick={() => void goUp()} title="上一级">⬆ 上级</button>
-        <button className="find-replace-all" onClick={() => void upload()} disabled={busy}>⬆ 上传文件</button>
+        <button className="find-replace-all" onClick={() => void goUp()} title="{t('sftp_up')}">⬆ {t('sftp_up')}</button>
+        <button className="find-replace-all" onClick={() => void upload()} disabled={busy}>⬆ {t('sftp_upload')}</button>
         <button className="find-replace-all" onClick={() => { void api.sftpDisconnect(connId); setConnId(null) }}>断开</button>
         <span className="muted" style={{ fontSize: 12 }}>{connName}：{path}</span>
       </div>
       <div style={{ flex: 1, overflowY: 'auto' }}>
-        {busy && entries.length === 0 ? <div className="find-count" style={{ padding: 16 }}>读取中…</div> : null}
+        {busy && entries.length === 0 ? <div className="find-count" style={{ padding: 16 }}>{t('sftp_reading')}</div> : null}
         {entries.map((e) => (
           <div key={e.name} className="bookmark-item" style={{ cursor: 'pointer' }}
             onClick={() => (e.isDir ? void enter(e.name) : void download(e.name))}>
@@ -144,7 +146,7 @@ export default function SftpPanel() {
             <span className="bookmark-path">{e.isDir ? '打开' : (e.size > 1024 ? (e.size / 1024 / 1024).toFixed(1) + ' MB' : e.size + ' B')}</span>
           </div>
         ))}
-        {!busy && entries.length === 0 ? <div className="find-count" style={{ padding: 16 }}>空目录</div> : null}
+        {!busy && entries.length === 0 ? <div className="find-count" style={{ padding: 16 }}>{t('sftp_empty')}</div> : null}
       </div>
     </div>
   )

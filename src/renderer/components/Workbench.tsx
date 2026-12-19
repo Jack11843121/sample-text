@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { store, useAppState } from '../store'
+import { t, useLang } from '../i18n'
 import XtermTerminal from './XtermTerminal'
 import SftpPanel from './SftpPanel'
 
@@ -38,6 +39,7 @@ function newId(): string {
 
 export function Workbench() {
   const state = useAppState()
+  useLang()
   const open = state.ui.terminalOpen
   const cwd = state.folderPaths[0] ?? ''
 
@@ -52,7 +54,7 @@ export function Workbench() {
     if (!open) return
     if (sessions.length === 0) {
       const id = newId()
-      setSessions([{ id, title: '本地', kind: 'local', cwd }])
+      setSessions([{ id, title: t('local'), kind: 'local', cwd }])
       setActiveId(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,7 +64,7 @@ export function Workbench() {
 
   function addLocal(): void {
     const id = newId()
-    setSessions((s) => [...s, { id, title: '本地', kind: 'local', cwd }])
+    setSessions((s) => [...s, { id, title: t('local'), kind: 'local', cwd }])
     setActiveId(id)
   }
 
@@ -90,8 +92,8 @@ export function Workbench() {
     <div className="panel workbench">
       <div className="panel-header">
         <div className="wb-tabs">
-          <button className={'wb-tab' + (mainTab === 'terminal' ? ' active' : '')} onClick={() => setMainTab('terminal')}>💻 终端</button>
-          <button className={'wb-tab' + (mainTab === 'sftp' ? ' active' : '')} onClick={() => setMainTab('sftp')}>📁 文件(SFTP)</button>
+          <button className={'wb-tab' + (mainTab === 'terminal' ? ' active' : '')} onClick={() => setMainTab('terminal')}>💻 {t('wb_terminal')}</button>
+          <button className={'wb-tab' + (mainTab === 'sftp' ? ' active' : '')} onClick={() => setMainTab('sftp')}>📁 {t('wb_sftp')}</button>
         </div>
         <span className="panel-close no-drag" onClick={() => store.setTerminalOpen(false)}>×</span>
       </div>
@@ -115,7 +117,7 @@ export function Workbench() {
             </div>
           ) : null}
           <div className="wb-body">
-            {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>点击「＋」新建本地终端，或「🔌」连接 SSH</div>}
+            {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>{t('empty_prompt')}</div>}
           </div>
         </>
       ) : mainTab === 'sftp' ? (

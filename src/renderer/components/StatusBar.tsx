@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { store, useAppState } from '../store'
 import { getFocusedEditor, getFocusedModel, onEditorStatus } from '../editor/session'
 import { currentEncodingLabel, currentEolLabel, currentIndentLabel } from '../io'
+import { t, useLang } from '../i18n'
 
 let statusVersion = 0
 function useStatusTick(): number {
@@ -18,6 +19,7 @@ function useStatusTick(): number {
 export function StatusBar() {
   const state = useAppState()
   useStatusTick()
+  useLang()
   if (!state.ui.showStatusBar) return null
 
   const editor = getFocusedEditor()
@@ -33,21 +35,21 @@ export function StatusBar() {
 
   return (
     <footer className="statusbar">
-      <div className="status-item">行 {line}, 列 {col}</div>
-      {selCount > 1 ? <div className="status-item">{selCount} 个选择</div> : null}
+      <div className="status-item">{t('line_col', { line, col })}</div>
+      {selCount > 1 ? <div className="status-item">{t('n_selections', { n: selCount })}</div> : null}
       {sel && !sel.isEmpty() ? (
         <div className="status-item">
-          选中 {sel.endLineNumber - sel.startLineNumber + 1} 行
+          {t('selected_lines', { n: sel.endLineNumber - sel.startLineNumber + 1 })}
         </div>
       ) : null}
-      {state.ui.macroRecording ? <div className="status-item status-macro">● REC</div> : null}
+      {state.ui.macroRecording ? <div className="status-item status-macro">{t('rec')}</div> : null}
       {state.ui.statusMessage ? <div className="status-item status-msg">{state.ui.statusMessage}</div> : null}
       <div className="status-spacer" />
       <div className="status-item status-click" onClick={() => store.setTerminalOpen(!state.ui.terminalOpen)} title="打开/关闭工作台（终端 / SFTP）——与 AI 互斥">
-        💻 终端
+        💻 {t('terminal')}
       </div>
       <div className="status-item status-click" onClick={() => store.toggleAiChat()} title="智能体——与终端互斥">
-        🤖 智能体
+        🤖 {t('agent')}
       </div>
       <div className="status-item">{lang}</div>
       <div className="status-item">{currentIndentLabel()}</div>

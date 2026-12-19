@@ -1,70 +1,70 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { Terminal } from '@xterm/xterm'
+import { FitAddon } from '@xterm/addon-fit'
+import '@xterm/xterm/css/xterm.css'
 import { store, useAppState } from '../store'
+import { IPC } from '@shared/types'
 
 const api = window.sampleText
 
 export function TerminalPanel() {
   const state = useAppState()
-  const [cmd, setCmd] = useState('')
-  const [output, setOutput] = useState('')
-  const [running, setRunning] = useState(false)
-  const [history, setHistory] = useState<string[]>([])
-  const [histIdx, setHistIdx] = useState(-1)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const open = state.ui.terminalOpen
+  const cwd = state.folderPaths[0] ?? ''
+  const containerRef = useRef<HTMLDivElement>(null)
 
-  if (!state.ui.terminalOpen) return null
-  const cwd = state.folderPaths[0] || '~'
+  useEffect(() => {
+    if (!open) return
+    const el = containerRef.current
+    if (!el) return
 
-  async function run(): Promise<void> {
-    const c = cmd.trim()
-    if (!c || running) return
-    setRunning(true)
-    setOutput((o) => (o ? o + '\n' : '') + '$ ' + c + '\n')
-    const r = await api.runTerminal(c, state.folderPaths[0] ?? '')
-    setOutput((o) => o + (r.output ? r.output : '') + (r.output && !r.output.endsWith('\n') ? '\n' : '') + (r.code != null ? '\n[退出码 ' + r.code + ']\n' : ''))
-    setRunning(false)
-    setHistory((h) => [c, ...h.filter((x) => x !== c)].slice(0, 50))
-    setHistIdx(-1)
-    setCmd('')
-    inputRef.current?.focus()
-  }
+    const term = new Terminal({
+      fontSize: 13,
+      fontFamily: "'SFMono-Regular', Consolas, Menlo, monospace",
+      cursorBlink: true,
+      scrollback: 5000,
+      theme: { background: '#1b1e24', foreground: '#d7dce3', cursor: '#d7dce3' }
+    })
+    const fit = new FitAddon()
+    term.loadAddon(fit)
+    term.open(el)
+    fit.fit()
+
+    const offData = api.on(IPC.TERMINAL_DATA, (d) => { term.write(String(d ?? '')) })
+    const dataSub = term.onData((d) => { void api.terminalInput(d) })
+
+    void api.terminalSpawn(cwd, term.cols, term.rows)
+
+    const ro = new ResizeObserver(() => {
+      try {
+        fit.fit()
+        void api.terminalResize(term.cols, term.rows)
+      } catch { /* 忽略 */ }
+    })
+    ro.observe(el)
+
+    // 点击面板自动聚焦终端
+    term.focus()
+
+    return () => {
+      ro.disconnect()
+      offData()
+      dataSub.dispose()
+      void api.terminalKill()
+      term.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  if (!open) return null
 
   return (
     <div className="panel terminal-panel">
       <div className="panel-header">
-        <span className="panel-title">命令执行</span>
+        <span className="panel-title">终端{state.folderPaths[0] ? ' · ' + (state.folderPaths[0].split(/[/\\]/).pop() ?? '') : ''}</span>
         <span className="panel-close no-drag" onClick={() => store.setTerminalOpen(false)}>×</span>
       </div>
-      <div className="terminal-input-row">
-        <span className="terminal-prompt">$</span>
-        <input
-          ref={inputRef}
-          className="terminal-input"
-          placeholder={'输入命令，Enter 执行（工作目录：' + (cwd.split(/[/\\]/).pop() || cwd) + '）'}
-          value={cmd}
-          autoFocus
-          onChange={(e) => setCmd(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) void run()
-            else if (e.key === 'ArrowUp') {
-              e.preventDefault()
-              const ni = Math.min(histIdx + 1, history.length - 1)
-              if (history[ni] != null) { setHistIdx(ni); setCmd(history[ni]) }
-            } else if (e.key === 'ArrowDown') {
-              e.preventDefault()
-              const ni = histIdx - 1
-              if (ni < 0) setCmd('')
-              else { setHistIdx(ni); setCmd(history[ni] ?? '') }
-            }
-          }}
-        />
-        <button className="find-replace-all" onClick={() => void run()} disabled={running || !cmd.trim()}>
-          {running ? '运行中…' : '运行'}
-        </button>
-      </div>
-      <div className="panel-body">
-        <pre className="terminal-output">{output || '（在此执行命令，如 ls / git status / npm test…）'}</pre>
-      </div>
+      <div className="terminal-host" ref={containerRef}></div>
     </div>
   )
 }

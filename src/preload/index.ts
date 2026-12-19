@@ -67,6 +67,10 @@ const api: SampleTextApi = {
   gitDiffLines: (folderPath: string, file: string) => invoke<LineDiff>('git.diffLines', folderPath, file),
   gitDiffText: (folderPath: string, file: string) => invoke<string>('git.diffText', folderPath, file),
   runTerminal: (cmd: string, cwd: string) => invoke<{ code: number | null; output: string }>('terminal.exec', cmd, cwd),
+  terminalSpawn: (cwd: string, cols: number, rows: number) => invoke<void>('terminal.spawn', cwd, cols, rows),
+  terminalInput: (data: string) => invoke<void>('terminal.input', data),
+  terminalResize: (cols: number, rows: number) => invoke<void>('terminal.resize', cols, rows),
+  terminalKill: () => invoke<void>('terminal.kill'),
   searchInFiles: (folders: string[], opts: SearchOptions) => invoke<SearchHit[]>('search.findInFiles', folders, opts),
   replaceInFiles: (folders: string[], opts: SearchOptions, replacement: string) => invoke<{ files: number; count: number }>('search.replaceInFiles', folders, opts, replacement),
 

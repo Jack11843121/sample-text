@@ -562,6 +562,21 @@ async function runHeadlessSelfCheck(win: BrowserWindow): Promise<void> {
     } catch (e) {
       results['realAgent'] = 'skip:' + String((e as Error).message).slice(0, 80)
     }
+    // 交互式终端自检：拉起 pty → 写入 echo → 捕获输出
+    try {
+      const { spawnPty, writePty, killPty } = await import('./services/terminal')
+      results['terminal'] = await new Promise<string>((resolve) => {
+        let buf = ''
+        spawnPty(tmpdir(), 80, 24, (d) => { buf += d }, () => {})
+        writePty('echo __PTY_OK__\r')
+        setTimeout(() => {
+          killPty()
+          resolve(buf.includes('__PTY_OK__') ? 'spawn+echo=ok' : 'no-output:' + JSON.stringify(buf.slice(0, 80)))
+        }, 2500)
+      })
+    } catch (e) {
+      results['terminal'] = 'ERR:' + String((e as Error).message).slice(0, 90)
+    }
     console.log('SELFTEST=' + JSON.stringify(results))
     app.quit()
     setTimeout(() => app.exit(0), 3000)

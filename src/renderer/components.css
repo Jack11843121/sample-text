@@ -521,6 +521,9 @@
 .terminal-prompt { color: var(--accent); font-family: 'SFMono-Regular', Consolas, monospace; font-size: 14px; }
 .terminal-input { flex: 1; background: transparent; border: none; outline: none; color: var(--fg); font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; }
 .terminal-output { margin: 0; padding: 10px 12px; font-family: 'SFMono-Regular', Consolas, Menlo, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow: auto; max-height: 46vh; color: var(--fg); }
+.terminal-host { flex: 1; min-height: 200px; padding: 6px 10px; overflow: hidden; }
+.terminal-host .xterm { height: 100%; }
+.terminal-panel { height: 320px; }
 .fh-file {
   color: var(--accent);
   flex: none;

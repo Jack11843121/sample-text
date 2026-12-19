@@ -337,6 +337,10 @@ export interface SampleTextApi {
   gitDiffLines(folderPath: string, file: string): Promise<LineDiff>
   gitDiffText(folderPath: string, file: string): Promise<string>
   runTerminal(cmd: string, cwd: string): Promise<{ code: number | null; output: string }>
+  terminalSpawn(cwd: string, cols: number, rows: number): Promise<void>
+  terminalInput(data: string): Promise<void>
+  terminalResize(cols: number, rows: number): Promise<void>
+  terminalKill(): Promise<void>
 
   // 全局搜索
   searchInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]>
@@ -420,7 +424,9 @@ export const IPC = {
   AGENT_STREAM: 'agent:stream',
   AGENT_DONE: 'agent:done',
   AGENT_ERROR: 'agent:error',
-  AGENT_TOOL_EXEC: 'agent:toolExec'
+  AGENT_TOOL_EXEC: 'agent:toolExec',
+  /** 交互式终端输出流 */
+  TERMINAL_DATA: 'terminal:data'
 } as const
 
 export type IpcResponse<T> = { ok: true; data: T } | { ok: false; error: string }

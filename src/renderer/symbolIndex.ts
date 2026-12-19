@@ -69,3 +69,14 @@ export async function searchProjectSymbols(query: string): Promise<ProjectSymbol
     .sort((a, b) => b.score - a.score)
   return scored.slice(0, 300).map((x) => x.s)
 }
+
+const DEF_KINDS = new Set(['function', 'class', 'def', 'decl', 'enum', 'interface', 'type', 'const', 'let', 'var'])
+
+/** 跨文件查找某符号的「定义」位置（优先定义类 kind） */
+export async function findProjectDefinition(word: string): Promise<ProjectSymbol | null> {
+  if (!word) return null
+  const all = await buildProjectSymbolIndex()
+  const hits = all.filter((s) => s.name === word)
+  if (hits.length === 0) return null
+  return hits.find((s) => DEF_KINDS.has(s.kind)) ?? hits[0]
+}

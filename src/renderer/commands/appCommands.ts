@@ -20,6 +20,7 @@ import {
   saveAll
 } from '../io'
 import { getFocusedEditor, getFocusedPath, revealLineInEditor } from '../editor/session'
+import { findProjectDefinition } from '../symbolIndex'
 import { toggleVim } from '../features/vim'
 import { promptText } from '../features/prompt'
 import { IPC, type BuildSystem } from '@shared/types'
@@ -51,6 +52,21 @@ reg({ command: 'show_bookmarks', title: '查看书签', category: 'View' }, () =
 })
 reg({ command: 'show_terminal', title: '命令执行面板', category: 'View' }, () => {
   store.setTerminalOpen(true)
+})
+reg({ command: 'goto_definition_project', title: '跳转到定义（跨文件）', category: 'Navigate' }, async () => {
+  const editor = getFocusedEditor()
+  if (!editor) return
+  const pos = editor.getPosition()
+  if (!pos) return
+  const word = editor.getModel()?.getWordAtPosition(pos)?.word
+  if (!word) return
+  const def = await findProjectDefinition(word)
+  if (!def) {
+    store.notify('未找到「' + word + '」的定义')
+    return
+  }
+  await openFile(def.file)
+  setTimeout(() => revealLineInEditor(def.line), 80)
 })
 reg({ command: 'show_git_diff', title: '查看 Git 改动', category: 'Git' }, async () => {
   const path = getFocusedPath()

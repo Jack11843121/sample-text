@@ -113,6 +113,7 @@ export const DEFAULT_KEYBINDINGS: KeyBindingRule[] = [
   { keys: ['f12'], command: 'goto_definition' },
   { keys: ['shift+f12'], command: 'goto_reference' },
   { keys: ['primary+f12'], command: 'goto_definition_fast' },
+  { keys: ['primary+shift+f12'], command: 'goto_definition_project' },
 
   // AI
   { keys: ['primary+alt+e'], command: 'ai_inline' },

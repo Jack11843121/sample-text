@@ -43,6 +43,24 @@ reg({ command: 'toggle_theme', title: '切换深色/浅色主题', category: 'Vi
   store.setActiveColorScheme(base === 'dark' ? 'sample-text-dark' : 'sample-text-light')
   store.notify(base === 'dark' ? '已切换深色主题' : '已切换浅色主题')
 })
+reg({ command: 'show_keymap', title: '快捷键帮助', category: 'Help' }, () => {
+  store.setKeymapOpen(true)
+})
+reg({ command: 'show_git_diff', title: '查看 Git 改动', category: 'Git' }, async () => {
+  const path = getFocusedPath()
+  if (!path || path.startsWith('untitled://')) {
+    store.notify('请先打开一个文件')
+    return
+  }
+  const folders = store.getState().folderPaths
+  const folder = folders.find((f) => path === f || path.startsWith(f.endsWith('/') || f.endsWith('\\') ? f : f + '/'))
+  if (!folder) {
+    store.notify('该文件不在已打开的文件夹里，无法确定 git 仓库')
+    return
+  }
+  const text = await api.gitDiffText(folder, path)
+  store.setGitDiff(true, text)
+})
 reg({ command: 'open_file_dialog', title: 'Open File…', category: 'File' }, async () => {
   try {
     const r = await api.openDialog()

@@ -7,6 +7,8 @@ import { StatusBar } from './components/StatusBar'
 import { CommandPalette } from './components/CommandPalette'
 import { BuildPanel } from './components/BuildPanel'
 import { FindInFiles } from './components/FindInFiles'
+import { GitDiffPanel } from './components/GitDiffPanel'
+import { KeymapPanel } from './components/KeymapPanel'
 import { AiInlineModal } from './components/AiInlineModal'
 import { AiChatPanel } from './components/AiChatPanel'
 import { Breadcrumb, OutlinePanel } from './components/SourceStructure'
@@ -225,6 +227,8 @@ export default function App() {
       </div>
       <BuildPanel />
       <FindInFiles />
+      <GitDiffPanel />
+      <KeymapPanel />
       <StatusBar />
       <CommandPalette />
       <AiInlineModal />

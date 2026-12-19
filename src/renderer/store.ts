@@ -62,6 +62,9 @@ export interface UiState {
   palette: PaletteState
   buildPanel: BuildPanelState
   findInFilesOpen: boolean
+  gitDiffOpen: boolean
+  gitDiffText: string
+  keymapOpen: boolean
   recentFiles: string[]
   closedFiles: string[]
   macroRecording: boolean
@@ -178,6 +181,9 @@ export class AppStore {
         palette: { open: false, mode: 'command' },
         buildPanel: { open: false, output: '', matches: [], running: false },
         findInFilesOpen: false,
+        gitDiffOpen: false,
+        gitDiffText: '',
+        keymapOpen: false,
         recentFiles: [],
         closedFiles: [],
         macroRecording: false,
@@ -495,6 +501,16 @@ export class AppStore {
   }
   setFindInFilesOpen(v: boolean): void {
     this.state.ui = { ...this.state.ui, findInFilesOpen: v }
+    this.emit()
+  }
+
+  setGitDiff(open: boolean, text?: string): void {
+    this.state.ui = { ...this.state.ui, gitDiffOpen: open, gitDiffText: text ?? this.state.ui.gitDiffText }
+    this.emit()
+  }
+
+  setKeymapOpen(v: boolean): void {
+    this.state.ui = { ...this.state.ui, keymapOpen: v }
     this.emit()
   }
   addRecentFile(path: string): void {

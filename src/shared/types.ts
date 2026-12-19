@@ -335,9 +335,11 @@ export interface SampleTextApi {
   // git
   gitStatus(folderPath: string): Promise<GitState>
   gitDiffLines(folderPath: string, file: string): Promise<LineDiff>
+  gitDiffText(folderPath: string, file: string): Promise<string>
 
   // 全局搜索
   searchInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]>
+  replaceInFiles(folders: string[], opts: SearchOptions, replacement: string): Promise<{ files: number; count: number }>
 
   // 设置持久化
   settingsGet(): Promise<SettingsDict>

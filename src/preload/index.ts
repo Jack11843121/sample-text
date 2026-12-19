@@ -65,7 +65,9 @@ const api: SampleTextApi = {
 
   gitStatus: (folderPath: string) => invoke<GitState>('git.status', folderPath),
   gitDiffLines: (folderPath: string, file: string) => invoke<LineDiff>('git.diffLines', folderPath, file),
+  gitDiffText: (folderPath: string, file: string) => invoke<string>('git.diffText', folderPath, file),
   searchInFiles: (folders: string[], opts: SearchOptions) => invoke<SearchHit[]>('search.findInFiles', folders, opts),
+  replaceInFiles: (folders: string[], opts: SearchOptions, replacement: string) => invoke<{ files: number; count: number }>('search.replaceInFiles', folders, opts, replacement),
 
   settingsGet: () => invoke<SettingsDict>('settings.get'),
   settingsSet: (patch: SettingsDict) => invoke<void>('settings.set', patch),

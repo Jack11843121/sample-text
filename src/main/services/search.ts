@@ -1,21 +1,25 @@
 import { promises as fs } from 'fs'
 import { listFiles } from './filesystem'
+import { writeFileAtomic } from './atomicWrite'
 import type { SearchHit, SearchOptions } from '@shared/types'
+
+function buildPattern(opts: SearchOptions): RegExp | null {
+  if (opts.regex) {
+    try {
+      return new RegExp(opts.query, 'g' + (opts.caseSensitive ? '' : 'i'))
+    } catch {
+      return null
+    }
+  }
+  const escaped = opts.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const q = opts.wholeWord ? `\\b${escaped}\\b` : escaped
+  return new RegExp(q, 'g' + (opts.caseSensitive ? '' : 'i'))
+}
 
 export async function findInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]> {
   const hits: SearchHit[] = []
-  let pattern: RegExp | null = null
-  if (opts.regex) {
-    try {
-      pattern = new RegExp(opts.query, opts.caseSensitive ? 'g' : 'gi')
-    } catch {
-      return hits
-    }
-  } else {
-    const escaped = opts.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const q = opts.wholeWord ? `\\b${escaped}\\b` : escaped
-    pattern = new RegExp(q, opts.caseSensitive ? 'g' : 'gi')
-  }
+  const pattern = buildPattern(opts)
+  if (!pattern) return hits
 
   for (const folder of folders) {
     const files = await listFiles(folder)
@@ -54,4 +58,40 @@ export async function findInFiles(folders: string[], opts: SearchOptions): Promi
     }
   }
   return hits
+}
+
+/** 全项目替换：返回 { files(改动文件数), count(替换次数) } */
+export async function replaceInFiles(folders: string[], opts: SearchOptions, replacement: string): Promise<{ files: number; count: number }> {
+  const pattern = buildPattern(opts)
+  if (!pattern) return { files: 0, count: 0 }
+  let fileCount = 0
+  let total = 0
+  for (const folder of folders) {
+    const files = await listFiles(folder)
+    for (const file of files) {
+      if (opts.include && !file.endsWith(opts.include)) continue
+      try {
+        const st = await fs.stat(file)
+        if (st.size > 2 * 1024 * 1024) continue
+      } catch {
+        continue
+      }
+      let content: string
+      try {
+        content = await fs.readFile(file, 'utf8')
+      } catch {
+        continue
+      }
+      if (content.includes('\u0000')) continue
+      const matches = content.match(pattern)
+      if (!matches || matches.length === 0) continue
+      pattern.lastIndex = 0
+      const replaced = content.replace(pattern, replacement)
+      if (replaced === content) continue
+      await writeFileAtomic(file, replaced)
+      fileCount++
+      total += matches.length
+    }
+  }
+  return { files: fileCount, count: total }
 }

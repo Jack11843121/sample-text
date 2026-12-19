@@ -8,6 +8,7 @@ import {
 } from './completions'
 import { parseSublimeColorScheme, parseTmTheme, registerScheme, addSchemeEntry } from './themes'
 import { getFocusedEditor } from '../editor/session'
+import { registerBuiltinSnippets } from './snippetsBuiltin'
 
 const api = window.sampleText
 
@@ -21,6 +22,7 @@ function loadTextMate(): Promise<typeof import('../editor/textmate')> {
 /** 启动时扫描 Packages 目录，加载 snippet/completions/配色方案/TextMate 语法 */
 export async function loadPackageResources(): Promise<void> {
   bindEditorAccessor(() => getFocusedEditor())
+  registerBuiltinSnippets()
   addSchemeEntry('sample-text-dark', true)
   addSchemeEntry('sample-text-light', false)
   try {

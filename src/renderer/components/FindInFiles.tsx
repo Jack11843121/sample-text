@@ -9,6 +9,7 @@ const api = window.sampleText
 export function FindInFiles() {
   const state = useAppState()
   const [query, setQuery] = useState('')
+  const [replacement, setReplacement] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(false)
   const [regex, setRegex] = useState(false)
   const [hits, setHits] = useState<SearchHit[]>([])
@@ -24,6 +25,19 @@ export function FindInFiles() {
     const results = await api.searchInFiles(folders, { query, caseSensitive, regex, wholeWord: false })
     setHits(results)
     setRunning(false)
+  }
+
+  async function replaceAll(): Promise<void> {
+    if (!query.trim()) return
+    const folders = state.folderPaths
+    if (folders.length === 0) return
+    const ok = window.sampleText.confirm(`将在 ${folders.length} 个文件夹里把「${query}」替换为「${replacement}」。此操作不可撤销，确定？`)
+    if (!ok) return
+    setRunning(true)
+    const r = await api.replaceInFiles(folders, { query, caseSensitive, regex, wholeWord: false }, replacement)
+    setRunning(false)
+    store.notify(`已替换 ${r.count} 处（${r.files} 个文件）`)
+    setHits([])
   }
 
   return (
@@ -56,6 +70,20 @@ export function FindInFiles() {
         </label>
         <button onClick={() => void run()} disabled={running}>
           {running ? '搜索中…' : '搜索'}
+        </button>
+      </div>
+      <div className="find-bar">
+        <input
+          className="find-input"
+          placeholder="替换为…"
+          value={replacement}
+          onChange={(e) => setReplacement(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) void replaceAll()
+          }}
+        />
+        <button className="find-replace-all" onClick={() => void replaceAll()} disabled={running || !query.trim()}>
+          {running ? '替换中…' : '全部替换'}
         </button>
       </div>
       <div className="panel-body">

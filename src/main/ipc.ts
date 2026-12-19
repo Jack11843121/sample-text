@@ -17,8 +17,8 @@ import {
 import { readUserSettings, writeUserSettings, getUserSettingsPath, getUserKeymapPath } from './services/settings-store'
 import { readProject, openFolderAsProject } from './services/project'
 import { runBuild, cancelActiveBuild } from './services/build'
-import { gitStatus, gitDiffLines } from './services/git'
-import { findInFiles } from './services/search'
+import { gitStatus, gitDiffLines, gitDiffText } from './services/git'
+import { findInFiles, replaceInFiles } from './services/search'
 import { getPackageRoots, scanResources, listPackages, fetchChannel, installPackage, removePackage } from './services/packages'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
 import { readWorkspace, writeWorkspace } from './services/workspace'
@@ -130,9 +130,11 @@ export function registerIpc(window: BrowserWindow): void {
   // ---- git ----
   handle('git.status', (folder: string): Promise<GitState> => gitStatus(folder))
   handle('git.diffLines', (folder: string, file: string) => gitDiffLines(folder, file))
+  handle('git.diffText', (folder: string, file: string) => gitDiffText(folder, file))
 
   // ---- 全局搜索 ----
   handle('search.findInFiles', (folders: string[], opts: SearchOptions) => findInFiles(folders, opts))
+  handle('search.replaceInFiles', (folders: string[], opts: SearchOptions, replacement: string) => replaceInFiles(folders, opts, replacement))
 
   // ---- 包系统 ----
   handle('packages.scan', (kinds: string[]) => scanResources(kinds))

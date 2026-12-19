@@ -79,6 +79,19 @@ export interface LineDiff {
 }
 
 /** 解析某文件相对 HEAD/暂存区的工作区行级改动 */
+/** 返回某文件的完整 diff 文本（staged + unstaged），用于「查看改动」面板 */
+export async function gitDiffText(folderPath: string, file: string): Promise<string> {
+  const check = await run(['rev-parse', '--is-inside-work-tree'], folderPath)
+  if (check.code !== 0) return '（当前目录不在 git 仓库中）'
+  const out = await run(['diff', '--', file], folderPath)
+  const staged = await run(['diff', '--cached', '--', file], folderPath)
+  const parts: string[] = []
+  if (staged.stdout && staged.stdout.trim()) parts.push('── 已暂存 staged ──\n' + staged.stdout)
+  if (out.stdout && out.stdout.trim()) parts.push('── 未暂存 unstaged ──\n' + out.stdout)
+  if (parts.length === 0) return '（该文件无改动）'
+  return parts.join('\n\n')
+}
+
 export async function gitDiffLines(folderPath: string, file: string): Promise<LineDiff> {
   const result: LineDiff = { added: [], modified: [], deleted: [] }
   const check = await run(['rev-parse', '--is-inside-work-tree'], folderPath)

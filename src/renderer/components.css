@@ -493,6 +493,21 @@
 .find-hit:hover {
   background: var(--bg-softer);
 }
+.git-diff-text {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 60vh;
+  color: var(--fg);
+}
+.git-diff-panel .find-replace-all { flex: none; }
+.keymap-cat { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 6px; letter-spacing: 1px; }
+.keymap-row { display: flex; gap: 14px; padding: 3px 0; font-size: 13px; align-items: baseline; }
+.keymap-keys { flex: none; min-width: 130px; font-family: 'SFMono-Regular', Consolas, monospace; color: var(--fg); background: var(--bg-softer); padding: 2px 8px; border-radius: 5px; }
+.keymap-title { color: var(--fg-dim); }
 .fh-file {
   color: var(--accent);
   flex: none;

@@ -176,6 +176,10 @@
   background: var(--accent-soft);
   color: var(--fg);
 }
+.tree-row.drop-target {
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
 .tree-chevron {
   width: 16px;
   min-width: 16px;

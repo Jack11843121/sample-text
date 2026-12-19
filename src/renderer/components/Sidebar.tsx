@@ -2,12 +2,36 @@ import { useEffect, useState } from 'react'
 import { store, useAppState } from '../store'
 import { openFile, openFolder, closePath } from '../io'
 import { isTextFile } from '../editor/languages'
+import { renameModel } from '../editor/session'
 import { TreeNodeIcon } from './TreeNodeIcon'
 import { promptText } from '../features/prompt'
 import type { TreeNode } from '@shared/types'
 
 const api = window.sampleText
 const nameCache = new Map<string, string>()
+
+// 拖拽移动：dragStart 记录源路径，drop 到文件夹节点时移动
+let dragPath: string | null = null
+
+async function moveNodeInto(src: string, targetDir: string): Promise<void> {
+  if (!src || src === targetDir) return
+  // 禁止拖进自身或自身子目录（避免目录循环）
+  if (targetDir === src || targetDir.startsWith(src + '/') || targetDir.startsWith(src + '\\')) return
+  const base = src.split(/[/\\]/).pop() ?? src
+  const newPath = targetDir.replace(/[\\/]+$/, '') + '/' + base
+  if (newPath === src) return
+  const ok = window.sampleText.confirm(`把「${base}」移动到「${targetDir}」？`)
+  if (!ok) return
+  try {
+    await api.renamePath(src, newPath)
+    void renameModel(src, newPath)
+    store.renamePath(src, newPath)
+    store.bumpTreeVersion()
+    store.notify('已移动到 ' + targetDir)
+  } catch (e) {
+    store.notify('移动失败：' + String((e as Error)?.message ?? e), 5000)
+  }
+}
 
 function baseName(path: string): string {
   let c = nameCache.get(path)
@@ -128,8 +152,27 @@ function TreeRow({
   return (
     <div className="tree-branch">
       <div
-        className={'tree-row' + (active ? ' active' : '')}
+        className={'tree-row' + (active ? ' active' : '') + (isDir && dragPath ? ' drop-target' : '')}
         title={node.path}
+        draggable
+        onDragStart={(e) => {
+          dragPath = node.path
+          e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData('text/plain', node.path)
+        }}
+        onDragOver={(e) => {
+          if (isDir && dragPath && dragPath !== node.path && !(node.path === dragPath || node.path.startsWith(dragPath + '/') || node.path.startsWith(dragPath + '\\'))) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+          }
+        }}
+        onDrop={(e) => {
+          if (!isDir) return
+          e.preventDefault()
+          const src = dragPath
+          dragPath = null
+          if (src) void moveNodeInto(src, node.path)
+        }}
         onClick={() => {
           if (isDir) {
             setExpanded((v) => !v)

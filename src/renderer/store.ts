@@ -66,6 +66,7 @@ export interface UiState {
   gitDiffText: string
   keymapOpen: boolean
   bookmarkOpen: boolean
+  terminalOpen: boolean
   recentFiles: string[]
   closedFiles: string[]
   macroRecording: boolean
@@ -186,6 +187,7 @@ export class AppStore {
         gitDiffText: '',
         keymapOpen: false,
         bookmarkOpen: false,
+        terminalOpen: false,
         recentFiles: [],
         closedFiles: [],
         macroRecording: false,
@@ -518,6 +520,11 @@ export class AppStore {
 
   setBookmarkOpen(v: boolean): void {
     this.state.ui = { ...this.state.ui, bookmarkOpen: v }
+    this.emit()
+  }
+
+  setTerminalOpen(v: boolean): void {
+    this.state.ui = { ...this.state.ui, terminalOpen: v }
     this.emit()
   }
   addRecentFile(path: string): void {

@@ -49,6 +49,9 @@ reg({ command: 'show_keymap', title: '快捷键帮助', category: 'Help' }, () =
 reg({ command: 'show_bookmarks', title: '查看书签', category: 'View' }, () => {
   store.setBookmarkOpen(true)
 })
+reg({ command: 'show_terminal', title: '命令执行面板', category: 'View' }, () => {
+  store.setTerminalOpen(true)
+})
 reg({ command: 'show_git_diff', title: '查看 Git 改动', category: 'Git' }, async () => {
   const path = getFocusedPath()
   if (!path || path.startsWith('untitled://')) {

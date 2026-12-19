@@ -517,6 +517,10 @@
 .bookmark-line { flex: none; min-width: 28px; text-align: right; color: var(--accent); font-family: 'SFMono-Regular', Consolas, monospace; }
 .bookmark-file { flex: none; font-weight: 600; color: var(--fg); }
 .bookmark-path { color: var(--fg-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-input-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.terminal-prompt { color: var(--accent); font-family: 'SFMono-Regular', Consolas, monospace; font-size: 14px; }
+.terminal-input { flex: 1; background: transparent; border: none; outline: none; color: var(--fg); font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; }
+.terminal-output { margin: 0; padding: 10px 12px; font-family: 'SFMono-Regular', Consolas, Menlo, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow: auto; max-height: 46vh; color: var(--fg); }
 .fh-file {
   color: var(--accent);
   flex: none;

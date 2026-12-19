@@ -18,6 +18,7 @@ import { readUserSettings, writeUserSettings, getUserSettingsPath, getUserKeymap
 import { readProject, openFolderAsProject } from './services/project'
 import { runBuild, cancelActiveBuild } from './services/build'
 import { gitStatus, gitDiffLines, gitDiffText } from './services/git'
+import { runTerminalCommand } from './services/terminal'
 import { findInFiles, replaceInFiles } from './services/search'
 import { getPackageRoots, scanResources, listPackages, fetchChannel, installPackage, removePackage } from './services/packages'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './services/updater'
@@ -131,6 +132,7 @@ export function registerIpc(window: BrowserWindow): void {
   handle('git.status', (folder: string): Promise<GitState> => gitStatus(folder))
   handle('git.diffLines', (folder: string, file: string) => gitDiffLines(folder, file))
   handle('git.diffText', (folder: string, file: string) => gitDiffText(folder, file))
+  handle('terminal.exec', (cmd: string, cwd: string) => runTerminalCommand(cmd, cwd))
 
   // ---- 全局搜索 ----
   handle('search.findInFiles', (folders: string[], opts: SearchOptions) => findInFiles(folders, opts))

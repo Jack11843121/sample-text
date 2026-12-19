@@ -336,6 +336,7 @@ export interface SampleTextApi {
   gitStatus(folderPath: string): Promise<GitState>
   gitDiffLines(folderPath: string, file: string): Promise<LineDiff>
   gitDiffText(folderPath: string, file: string): Promise<string>
+  runTerminal(cmd: string, cwd: string): Promise<{ code: number | null; output: string }>
 
   // 全局搜索
   searchInFiles(folders: string[], opts: SearchOptions): Promise<SearchHit[]>

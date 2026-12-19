@@ -19,6 +19,7 @@ interface FormState {
   wordWrap: boolean
   autoSave: string
   minimap: boolean
+  theme: 'dark' | 'light'
 }
 
 // 国产/常用大模型一键预设（用户仍需填自己的 apiKey）
@@ -49,7 +50,8 @@ function currentForm(): FormState {
     fontSize: typeof s.font_size === 'number' ? s.font_size : 13,
     wordWrap: s.word_wrap === true,
     autoSave: typeof s.auto_save === 'string' ? s.auto_save : 'off',
-    minimap: (s.minimap_enabled as boolean) !== false
+    minimap: (s.minimap_enabled as boolean) !== false,
+    theme: store.getState().themeBase
   }
 }
 
@@ -93,6 +95,8 @@ export function SettingsPanel() {
       auto_save: form.autoSave,
       minimap_enabled: form.minimap
     }
+    store.setThemeBase(form.theme)
+    store.setActiveColorScheme(form.theme === 'dark' ? 'sample-text-dark' : 'sample-text-light')
     try {
       const current = await api.settingsGet()
       const merged = mergeSettings(current, patch)
@@ -191,6 +195,13 @@ export function SettingsPanel() {
                 <option value="off">关闭</option>
                 <option value="onFocusChange">失焦时保存</option>
                 <option value="afterDelay">延迟保存</option>
+              </select>
+            </div>
+            <div style={row}>
+              <label style={lbl}>主题</label>
+              <select style={inp} value={form.theme} onChange={(e) => set('theme', e.target.value as 'dark' | 'light')}>
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
               </select>
             </div>
             <div style={row}>

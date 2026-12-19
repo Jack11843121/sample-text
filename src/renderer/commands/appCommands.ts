@@ -37,6 +37,12 @@ function reg(meta: CommandMeta, handler: () => void | Promise<void>): void {
 reg({ command: 'new_file', title: 'New File', category: 'File' }, () => {
   store.newUntitled()
 })
+reg({ command: 'toggle_theme', title: '切换深色/浅色主题', category: 'View' }, () => {
+  const base = store.getState().themeBase === 'dark' ? 'light' : 'dark'
+  store.setThemeBase(base)
+  store.setActiveColorScheme(base === 'dark' ? 'sample-text-dark' : 'sample-text-light')
+  store.notify(base === 'dark' ? '已切换深色主题' : '已切换浅色主题')
+})
 reg({ command: 'open_file_dialog', title: 'Open File…', category: 'File' }, async () => {
   try {
     const r = await api.openDialog()

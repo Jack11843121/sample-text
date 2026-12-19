@@ -46,6 +46,8 @@ api.on(IPC.APP_OPEN_FILE, (paths) => {
 
 function Welcome() {
   // 启动时只出这个轻量欢迎页（不创建 Monaco 编辑器），点按钮/开文件才真正建编辑器 → 启动飞快
+  const state = useAppState()
+  const recents = state.ui.recentFiles.filter((p) => !p.startsWith('untitled://')).slice(0, 10)
   return (
     <div className="welcome">
       <div className="welcome-box">
@@ -56,6 +58,17 @@ function Welcome() {
           <button className="btn-ghost" onClick={() => runCommand('open_folder_dialog')}>📂 打开文件夹</button>
           <button className="btn-ghost" onClick={() => store.toggleAiChat()}>🤖 AI 助手</button>
         </div>
+        {recents.length > 0 ? (
+          <div className="welcome-recents">
+            <div className="welcome-recents-title">最近打开</div>
+            {recents.map((p) => (
+              <button key={p} className="welcome-recent" onClick={() => void openFile(p)} title={p}>
+                <span className="welcome-recent-name">{p.split(/[/\\]/).pop()}</span>
+                <span className="welcome-recent-path">{p}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   )

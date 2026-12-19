@@ -820,6 +820,16 @@
 .welcome-logo { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
 .welcome-sub { color: var(--fg-dim); font-size: 13px; }
 .welcome-actions { display: flex; gap: 10px; margin-top: 8px; }
+.welcome-recents { width: 100%; max-width: 480px; margin-top: 16px; text-align: left; }
+.welcome-recents-title { font-size: 12px; color: var(--fg-faint); margin-bottom: 8px; letter-spacing: 1px; }
+.welcome-recent {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 8px 12px; border: none; background: transparent; border-radius: 8px;
+  cursor: pointer; text-align: left; font-size: 13px;
+}
+.welcome-recent:hover { background: var(--bg-softer); }
+.welcome-recent-name { font-weight: 600; color: var(--fg); flex: none; }
+.welcome-recent-path { color: var(--fg-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Agent 工具箱（记忆/任务/委派/同步 独立面板） ---- */
 .am-panel { width: 560px; max-width: 92vw; }

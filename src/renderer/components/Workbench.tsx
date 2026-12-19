@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { store, useAppState } from '../store'
-import { sendAgentChat } from '../features/ai'
-import type { Terminal } from '@xterm/xterm'
 import XtermTerminal from './XtermTerminal'
 import SftpPanel from './SftpPanel'
 
@@ -48,14 +46,6 @@ export function Workbench() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [sshHosts, setSshHosts] = useState<SshHost[]>(loadSshHosts)
   const [showSshForm, setShowSshForm] = useState(false)
-  const activeTermRef = useRef<Terminal | null>(null)
-
-  // 终端选中内容 → 发给 Agent 分析
-  function askAgent(selection: string | null): void {
-    store.setAiChatOpen(true)
-    const sel = (selection ?? '').trim()
-    sendAgentChat(sel ? '终端里选中了这段内容，帮我分析：\n```\n' + sel + '\n```' : '帮我分析一下当前终端输出，给个结论')
-  }
 
   // 首次打开：建一个本地会话
   useEffect(() => {
@@ -117,7 +107,6 @@ export function Workbench() {
             ))}
             <button className="wb-session-add" onClick={addLocal} title="新建本地终端">＋</button>
             <button className="wb-session-add" onClick={() => setShowSshForm(!showSshForm)} title="SSH 连接">🔌</button>
-            <button className="wb-session-add" title="把终端选中内容发给智能体" onClick={() => askAgent(activeTermRef.current?.getSelection() ?? null)}>🤖 问智能体</button>
           </div>
           {showSshForm ? (
             <div className="wb-ssh-form">
@@ -126,7 +115,7 @@ export function Workbench() {
             </div>
           ) : null}
           <div className="wb-body">
-            {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} onRegister={(t) => { activeTermRef.current = t }} /> : <div className="find-count" style={{ padding: 20 }}>点击「＋」新建本地终端，或「🔌」连接 SSH</div>}
+            {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>点击「＋」新建本地终端，或「🔌」连接 SSH</div>}
           </div>
         </>
       ) : mainTab === 'sftp' ? (

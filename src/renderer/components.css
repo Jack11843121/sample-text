@@ -545,10 +545,19 @@
 .xterm-host { padding: 6px 10px; height: 100%; }
 .xterm-host .xterm { height: 100%; }
 .wb-ssh-form { padding: 4px 8px; border-bottom: 1px solid var(--border); }
-.wb-ssh-form-inner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.wb-ssh-form-inner input { background: var(--bg-softer); border: 1px solid var(--border); border-radius: 5px; color: var(--fg); padding: 4px 8px; font-size: 12px; width: 130px; }
-.wb-ssh-saved { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-top: 4px; }
-.wb-ssh-saved-item { border: 1px solid var(--border); background: transparent; color: var(--fg); border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+.wb-ssh-panel { padding: 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow-y: auto; }
+.wb-ssh-panel-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--fg); }
+.wb-ssh-saved-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
+.wb-ssh-host { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--border); background: var(--bg-softer); border-radius: 8px; cursor: pointer; text-align: left; }
+.wb-ssh-host:hover { border-color: var(--accent); }
+.wb-ssh-host-name { font-weight: 600; color: var(--fg); font-size: 13px; }
+.wb-ssh-host-detail { color: var(--fg-dim); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ssh-host-go { color: var(--accent); font-size: 12px; }
+.wb-ssh-empty { color: var(--fg-dim); font-size: 12px; padding: 4px 2px; }
+.wb-ssh-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wb-ssh-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--fg-dim); }
+.wb-ssh-fields input { background: var(--bg-softer); border: 1px solid var(--border); border-radius: 5px; color: var(--fg); padding: 5px 8px; font-size: 13px; }
+.wb-ssh-actions { display: flex; gap: 8px; align-items: center; }
 .notes-body { padding: 8px; overflow-y: auto; }
 .notes-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .fh-file {

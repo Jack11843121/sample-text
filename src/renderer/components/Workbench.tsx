@@ -98,31 +98,32 @@ export function Workbench() {
         <span className="panel-close no-drag" onClick={() => store.setTerminalOpen(false)}>×</span>
       </div>
 
-      {mainTab === 'terminal' ? (
-        <>
-          <div className="wb-session-tabs">
-            {sessions.map((s) => (
-              <span key={s.id} className={'wb-session' + (s.id === activeId ? ' active' : '')} onClick={() => setActiveId(s.id)}>
-                {s.kind === 'ssh' ? '🔌 ' : '💻 '}{s.title}
-                <button className="wb-session-close" onClick={(e) => { e.stopPropagation(); closeSession(s.id) }}>×</button>
-              </span>
-            ))}
-            <button className="wb-session-add" onClick={addLocal} title="新建本地终端">＋</button>
-            <button className="wb-session-add" onClick={() => setShowSshForm(!showSshForm)} title="SSH 连接">🔌</button>
+      {/* 终端区：始终挂载，切到 SFTP 时仅隐藏(避免 SSH 会话被卸载杀掉导致重连) */}
+      <div className="wb-area" style={{ display: mainTab === 'terminal' ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        <div className="wb-session-tabs">
+          {sessions.map((s) => (
+            <span key={s.id} className={'wb-session' + (s.id === activeId ? ' active' : '')} onClick={() => setActiveId(s.id)}>
+              {s.kind === 'ssh' ? '🔌 ' : '💻 '}{s.title}
+              <button className="wb-session-close" onClick={(e) => { e.stopPropagation(); closeSession(s.id) }}>×</button>
+            </span>
+          ))}
+          <button className="wb-session-add" onClick={addLocal} title="新建本地终端">＋</button>
+          <button className="wb-session-add" onClick={() => setShowSshForm(!showSshForm)} title="SSH 连接">🔌</button>
+        </div>
+        {showSshForm ? (
+          <div className="wb-ssh-form">
+            <SshForm hosts={sshHosts} onToggle={() => setShowSshForm(false)}
+              onConnect={(h) => { setSshHosts((hs) => [h, ...hs.filter((x) => x.host !== h.host || x.user !== h.user)]); localStorage.setItem('sample-text.ssh-hosts', JSON.stringify([h, ...sshHosts.filter((x) => x.host !== h.host || x.user !== h.user)])); connectSsh(h) }} />
           </div>
-          {showSshForm ? (
-            <div className="wb-ssh-form">
-              <SshForm hosts={sshHosts} onToggle={() => setShowSshForm(false)}
-                onConnect={(h) => { setSshHosts((hs) => [h, ...hs.filter((x) => x.host !== h.host || x.user !== h.user)]); localStorage.setItem('sample-text.ssh-hosts', JSON.stringify([h, ...sshHosts.filter((x) => x.host !== h.host || x.user !== h.user)])); connectSsh(h) }} />
-            </div>
-          ) : null}
-          <div className="wb-body">
-            {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>{t('empty_prompt')}</div>}
-          </div>
-        </>
-      ) : mainTab === 'sftp' ? (
+        ) : null}
+        <div className="wb-body">
+          {active ? <XtermTerminal sessionId={active.id} command={active.command} args={active.args} cwd={active.cwd} /> : <div className="find-count" style={{ padding: 20 }}>{t('empty_prompt')}</div>}
+        </div>
+      </div>
+      {/* SFTP 区：始终挂载，切到终端时仅隐藏(保留连接与浏览状态) */}
+      <div className="wb-area" style={{ display: mainTab === 'sftp' ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <SftpPanel />
-      ) : null}
+      </div>
     </div>
   )
 }
@@ -132,20 +133,38 @@ function SshForm({ hosts, onConnect, onToggle }: { hosts: SshHost[]; onConnect: 
   const [user, setUser] = useState('')
   const [port, setPort] = useState('22')
   const [keyPath, setKeyPath] = useState('')
+  const [name, setName] = useState('')
   return (
-    <div className="wb-ssh-form-inner">
-      <input placeholder="主机 host（如 140.143.248.224）" value={host} onChange={(e) => setHost(e.target.value)} />
-      <input placeholder="用户名 user（如 root）" value={user} onChange={(e) => setUser(e.target.value)} />
-      <input placeholder="端口 22" value={port} onChange={(e) => setPort(e.target.value)} />
-      <input placeholder="私钥路径(可选)" value={keyPath} onChange={(e) => setKeyPath(e.target.value)} />
-      <button className="find-replace-all" disabled={!host.trim()} onClick={() => onConnect({ name: (user ? user + '@' : '') + host, host: host.trim(), user: user.trim(), port: parseInt(port, 10) || 22, keyPath: keyPath.trim() || undefined })}>连接</button>
+    <div className="wb-ssh-panel">
+      <div className="wb-ssh-panel-head">
+        <span>🔌 SSH 连接</span>
+        <button className="wb-session-close" onClick={onToggle}>×</button>
+      </div>
       {hosts.length > 0 ? (
-        <div className="wb-ssh-saved">
-          {hosts.slice(0, 6).map((h) => (
-            <button key={h.host + h.user} className="wb-ssh-saved-item" onClick={() => onConnect(h)}>🔌 {h.name}</button>
+        <div className="wb-ssh-saved-list">
+          {hosts.slice(0, 8).map((h) => (
+            <button key={h.host + h.user} className="wb-ssh-host" onClick={() => onConnect(h)}>
+              <span className="wb-ssh-host-name">🔌 {h.name}</span>
+              <span className="wb-ssh-host-detail">{h.user}@{h.host}:{h.port}{h.keyPath ? ' · 密钥' : ' · 密码'}</span>
+              <span className="wb-ssh-host-go">连接 →</span>
+            </button>
           ))}
         </div>
-      ) : null}
+      ) : <div className="wb-ssh-empty">还没有保存的主机，下面新建一个。</div>}
+      <div className="wb-ssh-fields">
+        <label>名称(可选)<input placeholder="生产服" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label>主机<input autoFocus placeholder="140.143.248.224" value={host} onChange={(e) => setHost(e.target.value)} /></label>
+        <label>用户<input placeholder="root" value={user} onChange={(e) => setUser(e.target.value)} /></label>
+        <label>端口<input placeholder="22" value={port} onChange={(e) => setPort(e.target.value)} /></label>
+        <label>私钥路径(可选)<input placeholder="~/.ssh/id_rsa" value={keyPath} onChange={(e) => setKeyPath(e.target.value)} /></label>
+      </div>
+      <div className="wb-ssh-actions">
+        <button className="find-replace-all" disabled={!host.trim()}
+          onClick={() => onConnect({ name: (name.trim() || (user ? user + '@' : '') + host), host: host.trim(), user: user.trim(), port: parseInt(port, 10) || 22, keyPath: keyPath.trim() || undefined })}>
+          ＋ 连接
+        </button>
+        <button className="ai-copy" onClick={onToggle}>取消</button>
+      </div>
     </div>
   )
 }

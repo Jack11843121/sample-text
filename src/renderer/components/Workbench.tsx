@@ -1,9 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { store, useAppState } from '../store'
-import { openFile } from '../io'
-import { promptText } from '../features/prompt'
 import { sendAgentChat } from '../features/ai'
-import type { TreeNode } from '@shared/types'
 import type { Terminal } from '@xterm/xterm'
 import XtermTerminal from './XtermTerminal'
 import SftpPanel from './SftpPanel'
@@ -46,12 +43,10 @@ export function Workbench() {
   const open = state.ui.terminalOpen
   const cwd = state.folderPaths[0] ?? ''
 
-  const [mainTab, setMainTab] = useState<'terminal' | 'sftp' | 'notes'>('terminal')
+  const [mainTab, setMainTab] = useState<'terminal' | 'sftp'>('terminal')
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [sshHosts, setSshHosts] = useState<SshHost[]>(loadSshHosts)
-  const [notes, setNotes] = useState<TreeNode[]>([])
-  const [notesDir, setNotesDir] = useState<string>('')
   const [showSshForm, setShowSshForm] = useState(false)
   const activeTermRef = useRef<Terminal | null>(null)
 
@@ -70,20 +65,8 @@ export function Workbench() {
       setSessions([{ id, title: '本地', kind: 'local', cwd }])
       setActiveId(id)
     }
-    void loadNotes()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
-
-  const loadNotes = useCallback(async (): Promise<void> => {
-    try {
-      const home = await api.homedir()
-      const dir = home + '/sample-text-notes'
-      setNotesDir(dir)
-      try { await api.makeDirectory(dir) } catch { /* 已存在则忽略 */ }
-      const list = await api.readDir(dir)
-      setNotes(list.filter((n) => n.kind === 'file'))
-    } catch { /* 忽略 */ }
-  }, [])
 
   if (!open) return null
 
@@ -111,15 +94,6 @@ export function Workbench() {
     })
   }
 
-  async function newNote(): Promise<void> {
-    const name = await promptText('笔记标题：', '笔记')
-    if (!name || !name.trim()) return
-    const path = notesDir + '/' + name.trim().replace(/\.md$/i, '') + '.md'
-    await api.writeFile(path, '# ' + name.trim() + '\n\n')
-    await loadNotes()
-    void openFile(path)
-  }
-
   const active = sessions.find((s) => s.id === activeId) ?? null
 
   return (
@@ -128,7 +102,6 @@ export function Workbench() {
         <div className="wb-tabs">
           <button className={'wb-tab' + (mainTab === 'terminal' ? ' active' : '')} onClick={() => setMainTab('terminal')}>💻 终端</button>
           <button className={'wb-tab' + (mainTab === 'sftp' ? ' active' : '')} onClick={() => setMainTab('sftp')}>📁 文件(SFTP)</button>
-          <button className={'wb-tab' + (mainTab === 'notes' ? ' active' : '')} onClick={() => setMainTab('notes')}>📝 笔记</button>
         </div>
         <span className="panel-close no-drag" onClick={() => store.setTerminalOpen(false)}>×</span>
       </div>
@@ -158,24 +131,7 @@ export function Workbench() {
         </>
       ) : mainTab === 'sftp' ? (
         <SftpPanel />
-      ) : (
-        <div className="wb-body notes-body">
-          <div className="notes-toolbar">
-            <button className="find-replace-all" onClick={() => void newNote()}>＋ 新建笔记</button>
-            <span className="muted" style={{ fontSize: 12 }}>{notesDir}</span>
-          </div>
-          {notes.length === 0 ? (
-            <div className="find-count" style={{ padding: 16 }}>暂无笔记。点「＋ 新建笔记」开始。</div>
-          ) : (
-            notes.map((n) => (
-              <div key={n.path} className="bookmark-item" style={{ cursor: 'pointer' }} onClick={() => void openFile(n.path)}>
-                <span className="bookmark-file">📝 {n.name.replace(/\.md$/i, '')}</span>
-                <span className="bookmark-path">{n.path}</span>
-              </div>
-            ))
-          )}
-        </div>
-      )}
+      ) : null}
     </div>
   )
 }

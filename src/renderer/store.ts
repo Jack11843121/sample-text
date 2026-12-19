@@ -524,7 +524,9 @@ export class AppStore {
   }
 
   setTerminalOpen(v: boolean): void {
-    this.state.ui = { ...this.state.ui, terminalOpen: v }
+    const ui = { ...this.state.ui, terminalOpen: v }
+    if (v) ui.aiChatOpen = false // 终端与 AI 互斥：打开终端时关闭 AI
+    this.state.ui = ui
     this.emit()
   }
   addRecentFile(path: string): void {
@@ -549,11 +551,16 @@ export class AppStore {
     this.emit()
   }
   setAiChatOpen(open: boolean): void {
-    this.state.ui = { ...this.state.ui, aiChatOpen: open }
+    const ui = { ...this.state.ui, aiChatOpen: open }
+    if (open) ui.terminalOpen = false // 终端与 AI 互斥：打开 AI 时关闭终端
+    this.state.ui = ui
     this.emit()
   }
   toggleAiChat(): void {
-    this.state.ui = { ...this.state.ui, aiChatOpen: !this.state.ui.aiChatOpen }
+    const open = !this.state.ui.aiChatOpen
+    const ui = { ...this.state.ui, aiChatOpen: open }
+    if (open) ui.terminalOpen = false // 终端与 AI 互斥
+    this.state.ui = ui
     this.emit()
   }
   setAgentManagerOpen(open: boolean): void {
